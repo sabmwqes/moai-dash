@@ -18,7 +18,9 @@ export function createEnemyInstance(data: EnemyData): EnemyInstance {
     variants: [],
     state: {
       currentHp: data.hp,
-      statusEffects: data.initialStatusEffects ? [...data.initialStatusEffects] : [],
+      statusEffects: data.initialStatusEffects
+        ? data.initialStatusEffects.map((effect) => ({ ...effect }))
+        : [],
     },
   }
 }

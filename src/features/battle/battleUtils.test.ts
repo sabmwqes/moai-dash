@@ -47,10 +47,11 @@ describe('ダイス計算', () => {
 })
 
 describe('敵インスタンス生成', () => {
-  it('初期状態異常の配列を敵データと共有しない', () => {
+  it('初期状態異常を敵データと共有しない', () => {
     const initialStatusEffects = [{ id: 'burn' as const, value: 3 }]
     const enemy = createEnemyInstance(createEnemyData({ initialStatusEffects }))
 
+    enemy.state.statusEffects[0].value = 1
     enemy.state.statusEffects.push({ id: 'freeze', value: 1 })
 
     expect(initialStatusEffects).toEqual([{ id: 'burn', value: 3 }])
