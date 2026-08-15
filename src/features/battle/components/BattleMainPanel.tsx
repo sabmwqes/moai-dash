@@ -76,7 +76,7 @@ export function BattleMainPanel({ player, enemies }: Props) {
             HP {player.currentHp} / {player.maxHp}
           </span>
           <div
-            className="resource-bar resource-bar--mp"
+            className="resource-bar"
             role="progressbar"
             aria-label="Player MP"
             aria-valuemin={0}

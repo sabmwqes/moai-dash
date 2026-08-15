@@ -196,10 +196,13 @@
 
 /* Character card */
 .battle-char {
+  flex: 1 1 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.375rem;
+  min-width: 0;
+  max-width: 11.25rem;
 }
 
 .battle-char__emoji {
@@ -213,11 +216,15 @@
 }
 
 .battle-char__name {
+  max-width: 100%;
+  overflow: hidden;
   font-family: 'Rajdhani', 'Trebuchet MS', sans-serif;
   font-size: 0.9rem;
   font-weight: 600;
   letter-spacing: 0.04em;
+  text-overflow: ellipsis;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 /* Enemy identifier marker before name */
@@ -228,7 +235,6 @@
 /* HP / MP bar */
 .resource-bar {
   width: 100%;
-  max-width: 11.25rem;
   height: 0.875rem;
   border: 1px solid var(--moai-line);
   background: #000;
@@ -248,10 +254,6 @@
   font-family: 'IBM Plex Mono', 'Consolas', 'Courier New', monospace;
   font-size: 0.72rem;
   color: rgb(247 247 247 / 72%);
-}
-
-.resource-bar--mp {
-  border-color: var(--moai-accent);
 }
 
 .resource-bar__label--mp {
