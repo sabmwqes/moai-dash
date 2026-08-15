@@ -225,8 +225,8 @@
   margin-right: 4px;
 }
 
-/* HP bar */
-.hp-bar {
+/* HP / MP bar */
+.resource-bar {
   width: 100%;
   max-width: 11.25rem;
   height: 0.875rem;
@@ -235,15 +235,27 @@
   position: relative;
 }
 
-.hp-bar__fill {
+.resource-bar__fill {
   height: 100%;
   transition: width 200ms ease;
 }
 
-.hp-bar__label {
+.resource-bar__fill--mp {
+  background: var(--moai-accent);
+}
+
+.resource-bar__label {
   font-family: 'IBM Plex Mono', 'Consolas', 'Courier New', monospace;
   font-size: 0.72rem;
   color: rgb(247 247 247 / 72%);
+}
+
+.resource-bar--mp {
+  border-color: var(--moai-accent);
+}
+
+.resource-bar__label--mp {
+  color: rgb(0 240 255 / 82%);
 }
 
 /* ─── 4. DiceSumPanel ──────────────────────────────────────── */
