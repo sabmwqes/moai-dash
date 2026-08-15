@@ -124,6 +124,52 @@ describe('battleReducer', () => {
     expect(next.player.dice).toEqual({ A: null, B: null, C: null, D: null })
   })
 
+  it('プレイヤーの攻撃で倒した敵はそのターンに行動しない', () => {
+    const enemy = createEnemyInstance(createEnemyData({ hp: 5 }))
+    const state = createBattleState({
+      enemies: [enemy],
+      phase: 'pairing',
+      selectedPairing: 'AB-CD',
+      player: {
+        ...createBattleState().player,
+        dice: { A: 1, B: 1, C: 2, D: 2 },
+      },
+      placedActions: [{
+        enemyIndex: 0,
+        targetSum: 2,
+        action: { actions: [{ kind: 'damage', value: 7 }] },
+      }],
+    })
+
+    const next = battleReducer(state, { type: 'resolve_turn' })
+
+    expect(next.phase).toBe('victory')
+    expect(next.player.currentHp).toBe(50)
+  })
+
+  it('同じ出目を2つ選んだ場合は敵行動も2回発動する', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const enemy = createEnemyInstance(createEnemyData())
+    const state = createBattleState({
+      enemies: [enemy],
+      phase: 'pairing',
+      selectedPairing: 'AB-CD',
+      player: {
+        ...createBattleState().player,
+        dice: { A: 1, B: 1, C: 1, D: 1 },
+      },
+      placedActions: [{
+        enemyIndex: 0,
+        targetSum: 2,
+        action: { actions: [{ kind: 'damage', value: 7 }] },
+      }],
+    })
+
+    const next = battleReducer(state, { type: 'resolve_turn' })
+
+    expect(next.player.currentHp).toBe(36)
+  })
+
   it('次のターンには次の敵行動パターンを配置する', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0)
     const enemy = createEnemyInstance(createEnemyData({

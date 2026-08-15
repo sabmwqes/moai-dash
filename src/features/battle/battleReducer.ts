@@ -85,33 +85,38 @@ export function battleReducer(state: BattleState, action: BattleAction): BattleS
       let newHp = state.player.currentHp
       const newStatusEffects = [...state.player.statusEffects]
       for (const placed of state.placedActions) {
-        if (!playerSums.includes(placed.targetSum)) continue
+        const triggerCount = playerSums.filter((sum) => sum === placed.targetSum).length
+        if (triggerCount === 0) continue
 
-        const enemy = state.enemies[placed.enemyIndex]
-        for (const enemyAction of placed.action.actions) {
-          if (enemyAction.kind === 'damage') {
-            newHp = Math.max(0, newHp - enemyAction.value)
-            newLog.push(makeBattleLog(
-              state.turnNumber,
-              { enemyIndex: placed.enemyIndex, name: enemy.data.name },
-              ' deals ', enemyAction.value, ' to Player (sum ', placed.targetSum, ')',
-            ))
-          }
-          if (enemyAction.kind === 'status') {
-            newStatusEffects.push({ id: enemyAction.statusId, value: enemyAction.value })
-            newLog.push(makeBattleLog(
-              state.turnNumber,
-              { enemyIndex: placed.enemyIndex, name: enemy.data.name },
-              ' inflicts ', enemyAction.statusId, ' ', enemyAction.value,
-              ' on Player (sum ', placed.targetSum, ')',
-            ))
-          }
-          if (enemyAction.kind === 'nullify') {
-            newLog.push(makeBattleLog(
-              state.turnNumber,
-              { enemyIndex: placed.enemyIndex, name: enemy.data.name },
-              ' nullifies Player damage on sum ', placed.targetSum,
-            ))
+        const enemy = newEnemies[placed.enemyIndex]
+        if (!enemy || enemy.state.currentHp <= 0) continue
+
+        for (let triggerIndex = 0; triggerIndex < triggerCount; triggerIndex++) {
+          for (const enemyAction of placed.action.actions) {
+            if (enemyAction.kind === 'damage') {
+              newHp = Math.max(0, newHp - enemyAction.value)
+              newLog.push(makeBattleLog(
+                state.turnNumber,
+                { enemyIndex: placed.enemyIndex, name: enemy.data.name },
+                ' deals ', enemyAction.value, ' to Player (sum ', placed.targetSum, ')',
+              ))
+            }
+            if (enemyAction.kind === 'status') {
+              newStatusEffects.push({ id: enemyAction.statusId, value: enemyAction.value })
+              newLog.push(makeBattleLog(
+                state.turnNumber,
+                { enemyIndex: placed.enemyIndex, name: enemy.data.name },
+                ' inflicts ', enemyAction.statusId, ' ', enemyAction.value,
+                ' on Player (sum ', placed.targetSum, ')',
+              ))
+            }
+            if (enemyAction.kind === 'nullify') {
+              newLog.push(makeBattleLog(
+                state.turnNumber,
+                { enemyIndex: placed.enemyIndex, name: enemy.data.name },
+                ' nullifies Player damage on sum ', placed.targetSum,
+              ))
+            }
           }
         }
       }
