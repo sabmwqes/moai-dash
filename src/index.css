@@ -1,6 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Orbitron:wght@700;800&family=Rajdhani:wght@500;600;700&display=swap');
 
 :root {
+  --moai-cta-fill: var(--moai-accent, #00f0ff);
+  --moai-cta-text: #000000;
+  --moai-cta-edge: #ffffff;
   --moai-font-mono: 'IBM Plex Mono', 'Consolas', 'Courier New', monospace;
   --moai-font-heading: 'Rajdhani', 'Trebuchet MS', sans-serif;
   --moai-font-display: 'Orbitron', 'Impact', sans-serif;

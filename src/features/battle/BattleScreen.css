@@ -506,31 +506,83 @@
 }
 
 .roll-btn {
+  position: relative;
   border: 2px solid var(--moai-line);
-  background: linear-gradient(90deg, var(--moai-accent) 0%, #ffffff 100%);
-  color: #000000;
+  background: var(--moai-cta-fill);
+  color: var(--moai-cta-text);
   font-family: 'Rajdhani', 'Trebuchet MS', sans-serif;
   font-size: 1.4rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  padding: 0.75rem 1.5rem;
+  padding: 0.75rem 1.5rem 0.75rem 3.5rem;
   cursor: pointer;
-  transition: transform 140ms ease, box-shadow 140ms ease;
+  overflow: hidden;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.roll-btn::before {
+  content: '>';
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: grid;
+  width: 2.5rem;
+  place-items: center;
+  background: var(--moai-bg);
+  color: var(--moai-cta-edge);
+  font-family: var(--moai-font-mono);
+  font-size: 1rem;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    transform 120ms ease;
 }
 
 .roll-btn:hover,
 .roll-btn:focus-visible {
-  outline: none;
-  transform: translate(-0.125rem, -0.125rem);
-  box-shadow: 0.25rem 0.25rem 0 0 var(--moai-line);
+  background: var(--moai-cta-edge);
+  border-color: var(--moai-accent);
+}
+
+.roll-btn:hover::before,
+.roll-btn:focus-visible::before {
+  background: var(--moai-accent);
+  color: var(--moai-cta-text);
+  transform: translateX(0.1875rem);
+}
+
+.roll-btn:focus-visible {
+  outline: 2px solid var(--moai-line);
+  outline-offset: 0.2rem;
+}
+
+.roll-btn:active:not(:disabled) {
+  background: var(--moai-bg);
+  color: var(--moai-accent);
+  border-color: var(--moai-accent);
+}
+
+.roll-btn:active:not(:disabled)::before {
+  background: var(--moai-cta-edge);
+  color: var(--moai-cta-text);
+  transform: none;
 }
 
 .roll-btn:disabled {
-  opacity: 0.4;
+  background: #111111;
+  color: #777777;
+  border-color: #555555;
+  opacity: 1;
   cursor: not-allowed;
+}
+
+.roll-btn:disabled::before {
+  background: #222222;
+  color: #777777;
   transform: none;
-  box-shadow: none;
 }
 
 /* ─── 6. BattleLog ─────────────────────────────────────────── */

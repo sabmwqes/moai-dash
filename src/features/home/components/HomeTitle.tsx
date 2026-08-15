@@ -3,7 +3,7 @@ import './HomeTitle.css'
 export function HomeHeroTitle() {
   return (
     <div className="home-hero-title">
-      <p className="home-hero-title__tagline">DICE ROGUELITE / MOAI BATTLE DASHBOARD</p>
+      <p className="home-hero-title__tagline"></p>
       <h1 className="home-hero-title__main">
         MOAI
         <span className="home-hero-title__suffix">DASH</span>

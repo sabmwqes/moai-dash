@@ -7,7 +7,7 @@
   --moai-text: #f7f7f7;
   --moai-line: #ffffff;
   --moai-accent: #00f0ff;
-  --moai-accent-alt: #ff3d00;
+  --moai-accent-alt: #0033ff;
   --moai-panel-gap: 1.375rem;
   --moai-panel-padding: 2.25rem;
   /* Grid ratio: left / right 50% (5) */
@@ -55,10 +55,11 @@
 
 /* Button section: entire area is clickable */
 .home-screen__left-button-section {
+  position: relative;
   flex: 0.3;
   border: 2px solid var(--moai-line);
-  background: linear-gradient(90deg, var(--moai-accent) 0%, #ffffff 100%);
-  color: #000000;
+  background: var(--moai-cta-fill);
+  color: var(--moai-cta-text);
   font-size: 3rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -70,14 +71,58 @@
   justify-content: center;
   font-family: 'Rajdhani', 'Trebuchet MS', sans-serif;
   box-sizing: border-box;
-  transition: transform 140ms ease, box-shadow 140ms ease;
+  overflow: hidden;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.home-screen__left-button-section::before {
+  content: '>';
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: grid;
+  width: 4rem;
+  place-items: center;
+  background: var(--moai-bg);
+  color: var(--moai-cta-edge);
+  font-family: var(--moai-font-mono);
+  font-size: 1.75rem;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    transform 120ms ease;
 }
 
 .home-screen__left-button-section:hover,
 .home-screen__left-button-section:focus-visible {
-  outline: none;
-  transform: translate(-0.1875rem, -0.1875rem);
-  box-shadow: 0.375rem 0.375rem 0 0 var(--moai-line);
+  background: var(--moai-cta-edge);
+  border-color: var(--moai-accent);
+}
+
+.home-screen__left-button-section:hover::before,
+.home-screen__left-button-section:focus-visible::before {
+  background: var(--moai-accent);
+  color: var(--moai-cta-text);
+  transform: translateX(0.25rem);
+}
+
+.home-screen__left-button-section:focus-visible {
+  outline: 2px solid var(--moai-line);
+  outline-offset: 0.25rem;
+}
+
+.home-screen__left-button-section:active {
+  background: var(--moai-bg);
+  color: var(--moai-accent);
+  border-color: var(--moai-accent);
+}
+
+.home-screen__left-button-section:active::before {
+  background: var(--moai-cta-edge);
+  color: var(--moai-cta-text);
+  transform: none;
 }
 
 /*
