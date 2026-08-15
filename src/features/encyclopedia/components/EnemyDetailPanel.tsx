@@ -1,4 +1,4 @@
-import type { EnemyData, EnemyAction } from '../../../types/game'
+import type { EnemyData, EnemyDiceAction } from '../../../types/game'
 import { RARITY_REGISTRY, STATUS_REGISTRY } from '../../../types/game'
 import { CharIcon } from '../../../components/CharIcon'
 import './EnemyDetailPanel.css'
@@ -11,13 +11,14 @@ type Rarity = keyof typeof RARITY_REGISTRY
 type StatusId = keyof typeof STATUS_REGISTRY
 
 /** 全ターンのダメージ値から最小・最大を取得 */
-function getDamageRange(actions: EnemyAction[][]): { min: number; max: number } | null {
+function getDamageRange(actions: EnemyDiceAction[][]): { min: number; max: number } | null {
   const damages: number[] = []
   for (const turn of actions) {
     for (const action of turn) {
-      const t = action.type
-      if (t.kind === 'damage' || t.kind === 'damage_status') {
-        damages.push(t.value)
+      for (const effect of action.actions) {
+        if (effect.kind === 'damage') {
+          damages.push(effect.value)
+        }
       }
     }
   }
@@ -26,13 +27,14 @@ function getDamageRange(actions: EnemyAction[][]): { min: number; max: number } 
 }
 
 /** 全ターンで使用される状態異常IDを収集 */
-function getStatusEffects(actions: EnemyAction[][]): StatusId[] {
+function getStatusEffects(actions: EnemyDiceAction[][]): StatusId[] {
   const ids = new Set<StatusId>()
   for (const turn of actions) {
     for (const action of turn) {
-      const t = action.type
-      if (t.kind === 'status' || t.kind === 'damage_status') {
-        ids.add(t.statusId as StatusId)
+      for (const effect of action.actions) {
+        if (effect.kind === 'status') {
+          ids.add(effect.statusId as StatusId)
+        }
       }
     }
   }

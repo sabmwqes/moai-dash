@@ -15,9 +15,9 @@ export const FLOOR1_ENEMIES = {
     hp: 20,
     actions: [
       [
-        { type: { kind: 'damage', value: 5 } },
-        { type: { kind: 'damage', value: 5 } },
-        { type: { kind: 'damage', value: 5 } },
+        { actions: [{ kind: 'damage', value: 5 }] },
+        { actions: [{ kind: 'damage', value: 5 }] },
+        { actions: [{ kind: 'damage', value: 5 }] },
       ],
     ],
     exp: 10,
@@ -35,15 +35,13 @@ export const FLOOR1_ENEMIES = {
     hp: 20,
     actions: [
       [
-        { type: { kind: 'damage', value: 5 } },
-        { type: { kind: 'damage', value: 5 } },
+        { actions: [{ kind: 'damage', value: 5 }] },
+        { actions: [{ kind: 'damage', value: 5 }] },
         {
-          type: {
-            kind: 'damage_status',
-            value: 5,
-            statusId: 'freeze',
-            statusValue: 2,
-          },
+          actions: [
+            { kind: 'damage', value: 5 },
+            { kind: 'status', statusId: 'freeze', value: 2 },
+          ],
         },
       ],
     ],

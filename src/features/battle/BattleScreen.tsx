@@ -138,23 +138,32 @@ function battleReducer(state: BattleState, action: BattleAction): BattleState {
 
       // --- Enemy attack phase ---
       let newHp = state.player.currentHp
+      const newStatusEffects = [...state.player.statusEffects]
       for (const placed of state.placedActions) {
         if (playerSums.includes(placed.targetSum)) {
           // Player landed on this sum → enemy action triggers
           const enemy = state.enemies[placed.enemyIndex]
-          const t = placed.action.type
-          if (t.kind === 'damage' || t.kind === 'damage_status') {
-            newHp = Math.max(0, newHp - t.value)
-            newLog.push(makeLog(state.turnNumber,
-              { enemyIndex: placed.enemyIndex, name: enemy.data.name },
-              ' deals ', t.value, ' to Player (sum ', placed.targetSum, ')',
-            ))
-          }
-          if (t.kind === 'nullify') {
-            newLog.push(makeLog(state.turnNumber,
-              { enemyIndex: placed.enemyIndex, name: enemy.data.name },
-              ' nullifies Player damage on sum ', placed.targetSum,
-            ))
+          for (const t of placed.action.actions) {
+            if (t.kind === 'damage') {
+              newHp = Math.max(0, newHp - t.value)
+              newLog.push(makeLog(state.turnNumber,
+                { enemyIndex: placed.enemyIndex, name: enemy.data.name },
+                ' deals ', t.value, ' to Player (sum ', placed.targetSum, ')',
+              ))
+            }
+            if (t.kind === 'status') {
+              newStatusEffects.push({ id: t.statusId, value: t.value })
+              newLog.push(makeLog(state.turnNumber,
+                { enemyIndex: placed.enemyIndex, name: enemy.data.name },
+                ' inflicts ', t.statusId, ' ', t.value, ' on Player (sum ', placed.targetSum, ')',
+              ))
+            }
+            if (t.kind === 'nullify') {
+              newLog.push(makeLog(state.turnNumber,
+                { enemyIndex: placed.enemyIndex, name: enemy.data.name },
+                ' nullifies Player damage on sum ', placed.targetSum,
+              ))
+            }
           }
         }
       }
@@ -180,6 +189,7 @@ function battleReducer(state: BattleState, action: BattleAction): BattleState {
         player: {
           ...state.player,
           currentHp: newHp,
+          statusEffects: newStatusEffects,
           dice: { A: null, B: null, C: null, D: null },
         },
         enemies: newEnemies,

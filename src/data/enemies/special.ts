@@ -19,14 +19,25 @@ export const SPECIAL_ENEMIES = {
     hp: 100,
     actions: [
       [
-        { type: { kind: 'damage', value: 10 } },
-        { type: { kind: 'damage', value: 10 } },
-        { type: { kind: 'damage', value: 10 } },
+        { actions: [{ kind: 'damage', value: 10 }] },
+        {
+          actions: [
+            { kind: 'damage', value: 10 },
+            { kind: 'status', statusId: 'freeze', value: 2 },
+          ],
+        },
+        {
+          actions: [
+            { kind: 'damage', value: 10 },
+            { kind: 'status', statusId: 'burn', value: 3 },
+            { kind: 'status', statusId: 'freeze', value: 1 },
+          ],
+        },
       ],
       [
-        { type: { kind: 'damage', value: 20 } },
-        { type: { kind: 'damage', value: 10 } },
-        { type: { kind: 'damage', value: 5 } },
+        { actions: [{ kind: 'damage', value: 20 }] },
+        { actions: [{ kind: 'damage', value: 10 }] },
+        { actions: [{ kind: 'damage', value: 5 }] },
       ],
     ],
     exp: 999,

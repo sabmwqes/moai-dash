@@ -3,7 +3,7 @@
 // ============================================================
 
 import type { DiceSum, DicePairing } from './dice'
-import type { EnemyInstance, EnemyAction } from './enemy'
+import type { EnemyInstance, EnemyDiceAction } from './enemy'
 import type { PlayerState } from './player'
 
 export type TurnPhase =
@@ -16,7 +16,7 @@ export type TurnPhase =
 /** Resolved action placed on a specific dice sum slot */
 export type PlacedEnemyAction = {
   enemyIndex: number
-  action: EnemyAction
+  action: EnemyDiceAction
   targetSum: DiceSum
 }
 

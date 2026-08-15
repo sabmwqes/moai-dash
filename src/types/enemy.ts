@@ -1,5 +1,5 @@
 // ============================================================
-// Enemy types and constants
+// 敵の型と定数
 // ============================================================
 
 import type { DiceSum } from './dice'
@@ -7,19 +7,26 @@ import type { CharacterIconDef } from './icon'
 import type { StatusEffectId, ActiveStatusEffect } from './status'
 import type { Rarity } from './rarity'
 
-export type EnemyActionType =
+/** 敵が発生させる単一の効果。 */
+export type EnemyAction =
   | { kind: 'damage'; value: number }
   | { kind: 'status'; statusId: StatusEffectId; value: number }
-  | { kind: 'damage_status'; value: number; statusId: StatusEffectId; statusValue: number }
   | { kind: 'reduce'; factor: number }
   | { kind: 'nullify' }
 
-/** Weights for dice sum targeting (2-8). Higher weight = more likely. */
+/** 出目（2〜8）ごとの狙いやすさ。値が大きいほど選ばれやすい。 */
 export type DiceSumWeights = Partial<Record<DiceSum, number>>
 
-export type EnemyAction = {
-  type: EnemyActionType
-  /** Targeting weights for dice sums. Defaults to uniform if omitted. */
+/**
+ * 1つの出目に配置する敵の行動。
+ * `actions` 内の効果は、プレイヤーがその出目を選んだときに定義順で実行される。
+ *
+ * 例: 攻撃と凍結を同時に仕掛ける場合
+ * `{ actions: [{ kind: 'damage', value: 5 }, { kind: 'status', statusId: 'freeze', value: 2 }] }`
+ */
+export type EnemyDiceAction = {
+  actions: EnemyAction[]
+  /** 出目ごとの狙いやすさ。省略時は2〜8を同じ確率で狙う。 */
   weights?: DiceSumWeights
 }
 
@@ -31,20 +38,23 @@ export type EnemyData = {
   description: string
   icon: CharacterIconDef
   hp: number
-  /** Turn-based action patterns. Cycles through outer array each turn.
-   *  Inner array = all actions the enemy performs in that turn. */
-  actions: EnemyAction[][]
+  /**
+   * ターンごとの行動パターン。外側の配列をターンごとに順番に繰り返す。
+   * 各 EnemyDiceAction は1つの出目に配置され、複数の EnemyAction をまとめられる。
+   */
+  actions: EnemyDiceAction[][]
   exp: number
   gold: number
   rarity: Rarity
   kind: EnemyKind
-  /** Status effects the enemy starts the battle with */
+  /** 戦闘開始時に敵へ付与する状態異常 */
   initialStatusEffects?: ActiveStatusEffect[]
 }
 
-/** Big, Fast, etc. variants of a base enemy.
- *  Multiplier applies to base HP and damage values.
- *  Can be used for minibosses, bosses, or just variety. */
+/**
+ * Big や Fast など、基本の敵に重ねる派生特性。
+ * 各倍率は基本HP・ダメージ・報酬に適用される。
+ */
 export type EnemyVariant = {
   name: string
   hpMultiplier?: number
@@ -63,7 +73,7 @@ export type EnemyState = {
   statusEffects: ActiveStatusEffect[]
 }
 
-/** Visual marker assigned to each enemy in a battle (symbol + color) */
+/** 戦闘中に敵を識別するための表示マーカー（記号と色） */
 export type EnemyMarker = {
   symbol: string
   color: string

@@ -78,15 +78,17 @@ export function DiceSumPanel({ placedActions, selectedPairing, hoveredPairing, d
 }
 
 function formatAction(a: PlacedEnemyAction): string {
-  switch (a.action.type.kind) {
+  return a.action.actions.map(formatEffect).join('+')
+}
+
+function formatEffect(action: PlacedEnemyAction['action']['actions'][number]): string {
+  switch (action.kind) {
     case 'damage':
-      return `⚔${a.action.type.value}`
+      return `⚔${action.value}`
     case 'status':
-      return STATUS_REGISTRY[a.action.type.statusId].icon
-    case 'damage_status':
-      return `⚔${a.action.type.value}+${STATUS_REGISTRY[a.action.type.statusId].icon}`
+      return STATUS_REGISTRY[action.statusId].icon
     case 'reduce':
-      return `↓${Math.round(a.action.type.factor * 100)}%`
+      return `↓${Math.round(action.factor * 100)}%`
     case 'nullify':
       return '🚫'
   }

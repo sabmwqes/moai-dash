@@ -3,7 +3,7 @@ import type {
   DicePairing,
   DiceState,
   DiceSum,
-  EnemyAction,
+  EnemyDiceAction,
   EnemyData,
   EnemyInstance,
   PlacedEnemyAction,
@@ -68,7 +68,7 @@ export function placeEnemyActions(
     if (enemy.state.currentHp <= 0) continue
 
     const patternIndex = turnNumber % enemy.data.actions.length
-    const actions: EnemyAction[] = enemy.data.actions[patternIndex]
+    const actions: EnemyDiceAction[] = enemy.data.actions[patternIndex]
 
     for (const action of actions) {
       const targetSum = pickTargetSum(action, usedSums)
@@ -83,7 +83,7 @@ export function placeEnemyActions(
 }
 
 function pickTargetSum(
-  action: EnemyAction,
+  action: EnemyDiceAction,
   usedSums: Set<DiceSum>,
 ): DiceSum | null {
   const available = ALL_SUMS.filter((s) => !usedSums.has(s))
