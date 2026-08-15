@@ -123,4 +123,30 @@ describe('battleReducer', () => {
     expect(next.player.statusEffects).toEqual([{ id: 'burn', value: 3 }])
     expect(next.player.dice).toEqual({ A: null, B: null, C: null, D: null })
   })
+
+  it('次のターンには次の敵行動パターンを配置する', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const enemy = createEnemyInstance(createEnemyData({
+      actions: [
+        [{ actions: [{ kind: 'damage', value: 1 }] }],
+        [{ actions: [{ kind: 'damage', value: 2 }] }],
+      ],
+    }))
+    const state = createBattleState({
+      enemies: [enemy],
+      phase: 'pairing',
+      selectedPairing: 'AB-CD',
+      player: {
+        ...createBattleState().player,
+        dice: { A: 1, B: 1, C: 1, D: 1 },
+      },
+    })
+
+    const next = battleReducer(state, { type: 'resolve_turn' })
+
+    expect(next.turnNumber).toBe(2)
+    expect(next.placedActions[0].action.actions).toEqual([
+      { kind: 'damage', value: 2 },
+    ])
+  })
 })

@@ -58,7 +58,7 @@ export function getAllPairings(dice: DiceState) {
 /** Place enemy actions on random dice sums (no duplicate sums per turn) */
 export function placeEnemyActions(
   enemies: EnemyInstance[],
-  turnNumber: number,
+  turnIndex: number,
 ): PlacedEnemyAction[] {
   const placed: PlacedEnemyAction[] = []
   const usedSums = new Set<DiceSum>()
@@ -67,7 +67,7 @@ export function placeEnemyActions(
     const enemy = enemies[i]
     if (enemy.state.currentHp <= 0) continue
 
-    const patternIndex = turnNumber % enemy.data.actions.length
+    const patternIndex = turnIndex % enemy.data.actions.length
     const actions: EnemyDiceAction[] = enemy.data.actions[patternIndex]
 
     for (const action of actions) {

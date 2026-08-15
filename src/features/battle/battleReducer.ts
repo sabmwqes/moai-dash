@@ -127,9 +127,10 @@ export function battleReducer(state: BattleState, action: BattleAction): BattleS
       }
 
       const nextTurn = state.turnNumber + 1
+      const nextTurnIndex = nextTurn - 1
       const nextPlaced = allDead || newHp <= 0
         ? []
-        : placeEnemyActions(newEnemies, nextTurn)
+        : placeEnemyActions(newEnemies, nextTurnIndex)
 
       return {
         ...state,
