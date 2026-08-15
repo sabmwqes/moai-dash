@@ -1,6 +1,7 @@
 import type { LogEntry } from '../../../types/game'
 import { ENEMY_MARKERS } from '../../../types/game'
 import { useRef, useEffect } from 'react'
+import { OverlayScrollArea } from './OverlayScrollArea'
 
 type Props = {
   log: LogEntry[]
@@ -14,7 +15,7 @@ export function BattleLog({ log }: Props) {
   }, [log.length])
 
   return (
-    <div className="battle-panel battle-panel--log">
+    <OverlayScrollArea className="battle-panel battle-panel--log" orientation="vertical">
       {log.length === 0 && (
         <span className="log-entry" style={{ opacity: 0.4 }}>— battle log —</span>
       )}
@@ -33,6 +34,6 @@ export function BattleLog({ log }: Props) {
         </div>
       ))}
       <div ref={bottomRef} />
-    </div>
+    </OverlayScrollArea>
   )
 }

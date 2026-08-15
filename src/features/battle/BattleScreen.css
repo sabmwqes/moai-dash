@@ -88,15 +88,81 @@
   display: flex;
   flex-direction: column;
   padding: 0.75rem;
-  /* Always show scrollbar so layout stays stable */
-  overflow-y: scroll;
+  overflow: hidden;
 }
 
-/* Custom scrollbar — follows black/cyan design */
-.battle-panel--log::-webkit-scrollbar       { width: 4px; }
-.battle-panel--log::-webkit-scrollbar-track { background: #000; border-left: 1px solid rgb(255 255 255 / 10%); }
-.battle-panel--log::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 22%); }
-.battle-panel--log::-webkit-scrollbar-thumb:hover { background: var(--moai-accent); }
+/* Scrollbar overlay — does not take up layout space */
+.overlay-scroll-area {
+  position: relative;
+  overflow: hidden;
+}
+
+.overlay-scroll-area__viewport {
+  width: 100%;
+  height: 100%;
+  scrollbar-width: none;
+}
+
+.overlay-scroll-area__viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.overlay-scroll-area--vertical .overlay-scroll-area__viewport {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.overlay-scroll-area--horizontal .overlay-scroll-area__viewport {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.battle-panel--log .overlay-scroll-area__viewport {
+  flex: 1;
+  min-height: 0;
+}
+
+.overlay-scroll-area__track {
+  position: absolute;
+  z-index: 1;
+  background: #000;
+}
+
+.overlay-scroll-area--vertical .overlay-scroll-area__track {
+  top: 0.75rem;
+  right: 0.25rem;
+  bottom: 0.75rem;
+  width: 4px;
+  border-left: 1px solid rgb(255 255 255 / 10%);
+}
+
+.overlay-scroll-area--horizontal .overlay-scroll-area__track {
+  right: 0.5rem;
+  bottom: 0.25rem;
+  left: 0.5rem;
+  height: 4px;
+  border-top: 1px solid rgb(255 255 255 / 10%);
+}
+
+.overlay-scroll-area__thumb {
+  position: absolute;
+  background: rgb(255 255 255 / 22%);
+  cursor: pointer;
+}
+
+.overlay-scroll-area__thumb:hover {
+  background: var(--moai-accent);
+}
+
+.overlay-scroll-area--vertical .overlay-scroll-area__thumb {
+  right: 0;
+  left: 0;
+}
+
+.overlay-scroll-area--horizontal .overlay-scroll-area__thumb {
+  top: 0;
+  bottom: 0;
+}
 
 .battle-panel--status {
   flex: 1;
@@ -245,16 +311,55 @@
   text-shadow: 0 0 8px var(--moai-accent);
 }
 
-/* Enemy actions — right-aligned */
+/* Enemy actions — individual action units are arranged side by side */
 .dice-sum-row__enemy {
   flex: 1;
   padding: 0.25rem 0.5rem;
+  font-size: 0.82rem;
+  font-family: var(--moai-font-mono);
+}
+
+.dice-sum-row__enemy .overlay-scroll-area__viewport {
   display: flex;
-  gap: 0.25rem;
-  flex-wrap: wrap;
-  font-size: 0.78rem;
-  justify-content: flex-end;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: safe flex-end;
+  gap: 0.25rem 0.5rem;
+}
+
+.enemy-action {
+  display: grid;
+  grid-template-areas: 'stack';
+  place-items: center;
+  flex: 0 0 auto;
+  min-width: 2rem;
+  height: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.enemy-action__marker {
+  grid-area: stack;
+  align-self: start;
+  font-size: 0.55rem;
+  line-height: 0.55rem;
+  text-align: center;
+}
+
+.enemy-action__effect {
+  grid-area: stack;
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.enemy-action__icon {
+  width: 1rem;
+  text-align: center;
+}
+
+.enemy-action__value {
   text-align: right;
+  color: var(--moai-text);
 }
 
 /* Player damage — left-aligned, always visible */

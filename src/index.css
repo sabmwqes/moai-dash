@@ -1,6 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Orbitron:wght@700;800&family=Rajdhani:wght@500;600;700&display=swap');
 
 :root {
+  --moai-font-mono: 'IBM Plex Mono', 'Consolas', 'Courier New', monospace;
+  --moai-font-heading: 'Rajdhani', 'Trebuchet MS', sans-serif;
+  --moai-font-display: 'Orbitron', 'Impact', sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -47,4 +50,5 @@ body,
 
 body {
   background: #000000;
+  font-family: var(--moai-font-mono);
 }

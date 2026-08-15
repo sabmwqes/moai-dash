@@ -1,6 +1,7 @@
 import type { DiceSum, PlacedEnemyAction, DicePairing, DiceState } from '../../../types/game'
 import { DAMAGE_TABLE, ENEMY_MARKERS, STATUS_REGISTRY } from '../../../types/game'
 import { computeSums } from '../battleUtils'
+import { OverlayScrollArea } from './OverlayScrollArea'
 
 const ALL_SUMS: DiceSum[] = [2, 3, 4, 5, 6, 7, 8]
 
@@ -49,16 +50,29 @@ export function DiceSumPanel({ placedActions, selectedPairing, hoveredPairing, d
               key={sum}
             >
               {/* Enemy actions — right-aligned */}
-              <div className="dice-sum-row__enemy">
+              <OverlayScrollArea className="dice-sum-row__enemy" orientation="horizontal">
                 {actions.map((a, i) => {
                   const marker = ENEMY_MARKERS[a.enemyIndex % ENEMY_MARKERS.length]
                   return (
-                    <span key={i} style={{ color: marker.color }}>
-                      {marker.symbol} {formatAction(a)}
-                    </span>
+                    a.action.actions.map((action, actionIndex) => {
+                      const display = getActionDisplay(action)
+                      return (
+                        <div className="enemy-action" key={`${i}-${actionIndex}`}>
+                          <span className="enemy-action__marker" style={{ color: marker.color }}>
+                            {marker.symbol}
+                          </span>
+                          <div className="enemy-action__effect">
+                            <span className="enemy-action__icon">{display.icon}</span>
+                            {display.value !== undefined && (
+                              <span className="enemy-action__value">{display.value}</span>
+                            )}
+                          </div>
+                        </div>
+                      )
+                    })
                   )
                 })}
-              </div>
+              </OverlayScrollArea>
 
               {/* Sum number — center */}
               <div className={`dice-sum-row__number${isActive ? ' dice-sum-row__number--hovered' : ''}`}>{sum}</div>
@@ -77,19 +91,20 @@ export function DiceSumPanel({ placedActions, selectedPairing, hoveredPairing, d
   )
 }
 
-function formatAction(a: PlacedEnemyAction): string {
-  return a.action.actions.map(formatEffect).join('+')
-}
-
-function formatEffect(action: PlacedEnemyAction['action']['actions'][number]): string {
+function getActionDisplay(action: PlacedEnemyAction['action']['actions'][number]): {
+  icon: string
+  value?: string | number
+} {
   switch (action.kind) {
     case 'damage':
-      return `⚔${action.value}`
-    case 'status':
-      return STATUS_REGISTRY[action.statusId].icon
+      return { icon: '⚔', value: action.value }
+    case 'status': {
+      const status = STATUS_REGISTRY[action.statusId]
+      return { icon: status.icon, value: action.value }
+    }
     case 'reduce':
-      return `↓${Math.round(action.factor * 100)}%`
+      return { icon: '↓', value: `${Math.round(action.factor * 100)}%` }
     case 'nullify':
-      return '🚫'
+      return { icon: '🚫' }
   }
 }
