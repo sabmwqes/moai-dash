@@ -8,8 +8,9 @@ import type {
   EnemyInstance,
   PlacedEnemyAction,
 } from '../../types/game'
+import { getStatusValue } from './statusEffects'
 
-const ALL_SUMS: DiceSum[] = [2, 3, 4, 5, 6, 7, 8]
+export const ALL_SUMS: DiceSum[] = [2, 3, 4, 5, 6, 7, 8]
 
 /** Create a fresh EnemyInstance from EnemyData, applying initialStatusEffects if present */
 export function createEnemyInstance(data: EnemyData): EnemyInstance {
@@ -57,54 +58,70 @@ export function getAllPairings(dice: DiceState) {
   }))
 }
 
-/** Place enemy actions on random dice sums (no duplicate sums per turn) */
+/** 配列から count 個を等確率で選ぶ。選んだものは元の順番のまま返す。 */
+export function pickRandomInOrder<T>(items: readonly T[], count: number): T[] {
+  const rest = items.map((_, index) => index)
+  const picked: number[] = []
+  while (picked.length < count && rest.length > 0) {
+    const [index] = rest.splice(Math.floor(Math.random() * rest.length), 1)
+    picked.push(index)
+  }
+  return picked.sort((a, b) => a - b).map((index) => items[index])
+}
+
+/** Freeze の効果量と同じ個数だけ、凍る出目を抽選する */
+export function drawFrozenSums(freezeValue: number): DiceSum[] {
+  return pickRandomInOrder(ALL_SUMS, freezeValue)
+}
+
+/**
+ * 生存している敵の、このターンの行動を出目へ配置する。
+ * 同じ敵の行動同士は重ならないが、別の敵の行動とは同じ出目に重なってよい。
+ */
 export function placeEnemyActions(
   enemies: EnemyInstance[],
   turnIndex: number,
 ): PlacedEnemyAction[] {
-  const placed: PlacedEnemyAction[] = []
-  const usedSums = new Set<DiceSum>()
+  return enemies.flatMap((enemy, enemyIndex) => {
+    if (enemy.state.currentHp <= 0) return []
 
-  for (let i = 0; i < enemies.length; i++) {
-    const enemy = enemies[i]
-    if (enemy.state.currentHp <= 0) continue
+    const pattern = enemy.data.actions[turnIndex % enemy.data.actions.length]
+    const freeze = getStatusValue(enemy.state.statusEffects, 'freeze')
+    const unfrozen = pickRandomInOrder(pattern, pattern.length - freeze)
+    // 出目は7つしかないため、多すぎる行動は使う分だけを抽選する
+    const actions = pickRandomInOrder(unfrozen, ALL_SUMS.length)
 
-    const patternIndex = turnIndex % enemy.data.actions.length
-    const actions: EnemyDiceAction[] = enemy.data.actions[patternIndex]
-
+    const placed: PlacedEnemyAction[] = []
     for (const action of actions) {
+      const usedSums = placed.map(({ targetSum }) => targetSum)
       const targetSum = pickTargetSum(action, usedSums)
-      if (targetSum !== null) {
-        usedSums.add(targetSum)
-        placed.push({ enemyIndex: i, action, targetSum })
-      }
+      if (targetSum !== null) placed.push({ enemyIndex, action, targetSum })
     }
-  }
-
-  return placed
+    return placed
+  })
 }
 
-function pickTargetSum(
-  action: EnemyDiceAction,
-  usedSums: Set<DiceSum>,
-): DiceSum | null {
-  const available = ALL_SUMS.filter((s) => !usedSums.has(s))
-  if (available.length === 0) return null
+/** 重みに従って出目を1つ選ぶ。置ける出目が残っていなければ null（そのターンは見送る）。 */
+function pickTargetSum(action: EnemyDiceAction, usedSums: DiceSum[]): DiceSum | null {
+  const candidates = ALL_SUMS
+    .filter((sum) => !usedSums.includes(sum))
+    .map((sum) => ({ sum, weight: action.weights?.[sum] ?? 1 }))
+    .filter(({ weight }) => Number.isFinite(weight) && weight > 0)
+  if (candidates.length === 0) return null
 
-  if (!action.weights) {
-    // Uniform distribution
-    return available[Math.floor(Math.random() * available.length)]
-  }
-
-  // Weighted distribution
-  const weights = available.map((s) => action.weights![s] ?? 1)
-  const total = weights.reduce((a, b) => a + b, 0)
+  const total = candidates.reduce((sum, { weight }) => sum + weight, 0)
   let r = Math.random() * total
-  for (let i = 0; i < available.length; i++) {
-    r -= weights[i]
-    if (r <= 0) return available[i]
+  for (const { sum, weight } of candidates) {
+    r -= weight
+    if (r < 0) return sum
   }
-  return available[available.length - 1]
+  return candidates[candidates.length - 1].sum
+}
+
+/** 次に攻撃する敵の番号。選んだ敵が倒れていれば先頭の生存敵、全滅していれば -1。 */
+export function resolveTargetIndex(enemyHps: number[], targetIndex: number | null): number {
+  if (targetIndex !== null && enemyHps[targetIndex] > 0) return targetIndex
+  return enemyHps.findIndex((hp) => hp > 0)
 }
 
 /** Get HP bar color based on ratio */

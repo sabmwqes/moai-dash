@@ -10,11 +10,14 @@ import type { Rarity } from './rarity'
 /** 敵が発生させる単一の効果。 */
 export type EnemyAction =
   | { kind: 'damage'; value: number }
-  | { kind: 'status'; statusId: StatusEffectId; value: number }
+  /** target を省略した場合はプレイヤーに付与する。 */
+  | { kind: 'status'; statusId: StatusEffectId; value: number; target?: 'player' | 'self' }
+  /** この出目で攻撃された持ち主のダメージを factor 倍にする（0.3 なら70%軽減）。 */
   | { kind: 'reduce'; factor: number }
+  /** この出目で攻撃された持ち主のダメージを0にする。 */
   | { kind: 'nullify' }
 
-/** 出目（2〜8）ごとの狙いやすさ。値が大きいほど選ばれやすい。 */
+/** 出目（2〜8）ごとの狙いやすさ。値が大きいほど選ばれやすく、0なら選ばれない。書かなかった出目は1。 */
 export type DiceSumWeights = Partial<Record<DiceSum, number>>
 
 /**

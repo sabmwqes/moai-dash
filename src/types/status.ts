@@ -8,23 +8,27 @@ export type StatusEffectDef = {
   icon: string
   color: string
   description: string
+  /** value の意味。amount: 効果量 / turns: 残りターン数 */
+  valueType: 'amount' | 'turns'
 }
 
 /** Single source of truth for all status effect definitions */
 export const STATUS_REGISTRY = {
-  // 毎ターン，value ダメージ
+  // ターン終了時に value ダメージ．自然には減らない
   burn: {
     name: 'Burn',
     icon: '🔥',
     color: '#F60',
-    description: 'Deals damage every turn equal to its value.',
+    description: 'Deals damage equal to its value at the end of every turn.',
+    valueType: 'amount',
   },
-  // プレイヤー：value 個のランダムな目を無効化 / 敵：行動個数が value 減る
+  // 次のターンだけ有効．プレイヤー：value 個のランダムな出目（2〜8）が凍り，そこへの攻撃が不発になる / 敵：行動個数が value 減る
   freeze: {
     name: 'Freeze',
     icon: '❄️',
     color: '#4FF',
-    description: 'Disables a number of random dice faces for the player, or reduces an enemy action count by its value.',
+    description: 'Next turn only: freezes that many random sums so your attacks on them fail, or removes that many enemy actions.',
+    valueType: 'amount',
   },
   // value × 1%のダメージ増加
   strength: {
@@ -32,27 +36,31 @@ export const STATUS_REGISTRY = {
     icon: '⚔️',
     color: '#D44',
     description: 'Increases outgoing damage by 1% per value.',
+    valueType: 'amount',
   },
-  // value × 1%のダメージ減少
+  // value × 1%のダメージ減少（100%まで）
   shield: {
     name: 'Shield',
     icon: '🛡️',
     color: '#33D',
-    description: 'Reduces incoming damage by 1% per value.',
+    description: 'Reduces incoming damage by 1% per value, up to 100%.',
+    valueType: 'amount',
   },
-  // 毎ターン，value 回復． value は半減（切り捨て）して減少．
+  // ターン終了時に value 回復． value は半減（切り捨て）して減少．
   regen: {
     name: 'Regen',
     icon: '🌿',
     color: '#8F8',
-    description: 'Heals every turn, then halves its value each turn (rounded down).',
+    description: 'Heals at the end of every turn, then halves its value (rounded down).',
+    valueType: 'amount',
   },
-  // 毎ターン，value 回復．
+  // ターン終了時に value 回復．
   regen_plus: {
     name: 'Regen+',
     icon: '🍏',
     color: '#0B0',
-    description: 'Heals every turn.',
+    description: 'Heals at the end of every turn.',
+    valueType: 'amount',
   },
   // value が 100 以上でHPが0になる
   radioactive: {
@@ -60,27 +68,31 @@ export const STATUS_REGISTRY = {
     icon: '☢️',
     color: '#FB4',
     description: 'Causes HP to drop to 0 when its value reaches 100 or more.',
+    valueType: 'amount',
   },
   // value ターンの間, 与えるダメージと受けるダメージが2倍
   garlic: {
     name: 'Garlic',
     icon: '🧄',
     color: '#F0F',
-    description: 'Multiplies both dealt and received damage by 2 for the duration of the turn.',
+    description: 'Doubles both dealt and received damage while active.',
+    valueType: 'turns',
   },
   // value ターンの間，受けるダメージが1になる
   carat: {
     name: 'Carat',
     icon: '💎',
     color: '#09F',
-    description: 'Reduces incoming damage to 1 for the duration of the turn.',
+    description: 'Limits each hit taken to 1 damage while active.',
+    valueType: 'turns',
   },
   // value ターンの間，受けるダメージが0になり，状態異常を受けない
   invincible: {
     name: 'Invincible',
     icon: '⭐',
     color: '#FFD700',
-    description: 'Reduces incoming damage to 0 and prevents new status effects for the duration of the turn.',
+    description: 'Takes no damage and blocks all new status effects while active.',
+    valueType: 'turns',
   },
   // ???
   void: {
@@ -88,6 +100,7 @@ export const STATUS_REGISTRY = {
     icon: '👁️‍🗨️',
     color: '#444',
     description: '???',
+    valueType: 'amount',
   },
 } satisfies Record<string, StatusEffectDef>
 
@@ -97,4 +110,9 @@ export type StatusEffectId = keyof typeof STATUS_REGISTRY
 export type ActiveStatusEffect = {
   id: StatusEffectId
   value: number
+  /**
+   * 残りターン型の効果が最初に付いたターン。付いたターンは残りターンを減らさないために使う。
+   * 戦闘開始時から持つ効果には付けず、1ターン目から減らす。
+   */
+  appliedTurn?: number
 }

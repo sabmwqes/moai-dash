@@ -1,8 +1,7 @@
 import { useReducer, useCallback, useState } from 'react'
-import type { BattleState, DicePairing, EnemyInstance } from '../../types/game'
-import { placeEnemyActions, createEnemyInstance } from './battleUtils'
-import { ENEMY_REGISTRY } from '../../data/enemies'
-import { battleReducer, makeBattleLog } from './battleReducer'
+import type { DicePairing } from '../../types/game'
+import { battleReducer } from './battleReducer'
+import { createInitialBattle } from './battleSetup'
 
 import { BattleMainPanel } from './components/BattleMainPanel'
 import { DiceSumPanel } from './components/DiceSumPanel'
@@ -12,48 +11,6 @@ import { BattleLog } from './components/BattleLog'
 import { BattleStatus } from './components/BattleStatus'
 import './BattleScreen.css'
 
-// ─── Initial state factory ───────────────────────────────────
-
-/** Player character icon: plain 🗿 (no color tint) */
-const PLAYER_ICON = { layers: [{ char: '🗿' }] }
-
-function createInitialEnemies(): EnemyInstance[] {
-  return [
-    createEnemyInstance(ENEMY_REGISTRY['test_moai']),
-    // createEnemyInstance(ENEMY_REGISTRY['test_moai']),
-    // createEnemyInstance(ENEMY_REGISTRY['test_moai']),
-    // createEnemyInstance(ENEMY_REGISTRY['test_moai']),
-
-  ]
-}
-
-function createInitialState(): BattleState {
-  const enemies = createInitialEnemies()
-  return {
-    player: {
-      maxHp: 50,
-      currentHp: 50,
-      maxMp: 20,
-      currentMp: 20,
-      statusEffects: [],
-      dice: { A: null, B: null, C: null, D: null },
-      skills: [],
-      icon: PLAYER_ICON,
-    },
-    enemies,
-    turnNumber: 1,
-    battleNumber: 1,
-    floorNumber: 1,
-    exp: 0,
-    gold: 0,
-    phase: 'rolling',
-    selectedPairing: null,
-    placedActions: placeEnemyActions(enemies, 0),
-    log: [makeBattleLog(0, 'Battle start!')],
-    verboseLog: false,
-  }
-}
-
 // ─── Component ───────────────────────────────────────────────
 
 type Props = {
@@ -61,7 +18,7 @@ type Props = {
 }
 
 export function BattleScreen({ onExit }: Props) {
-  const [state, dispatch] = useReducer(battleReducer, undefined, createInitialState)
+  const [state, dispatch] = useReducer(battleReducer, undefined, () => createInitialBattle())
   const [hoveredPairing, setHoveredPairing] = useState<DicePairing | null>(null)
 
   const handleRoll = useCallback(() => dispatch({ type: 'roll_dice' }), [])

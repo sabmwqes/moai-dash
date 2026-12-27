@@ -30,6 +30,10 @@ export type BattleState = {
   gold: number
   phase: TurnPhase
   selectedPairing: DicePairing | null
+  /** プレイヤーが選んだ攻撃対象。null のときは先頭の生存敵を狙う。 */
+  targetIndex: number | null
+  /** このターンに Freeze で凍っている出目。ここへの自分の攻撃は不発になる。 */
+  frozenSums: DiceSum[]
   /** Enemy actions placed on dice sums for this turn */
   placedActions: PlacedEnemyAction[]
   log: LogEntry[]
@@ -44,4 +48,6 @@ export type LogSegment =
 export type LogEntry = {
   turn: number
   segments: LogSegment[]
+  /** true のときは、詳細表示（verbose）でだけ見せる */
+  isDetail?: boolean
 }
