@@ -46,7 +46,8 @@ export function BattleLog({ log, isVerbose, onToggleVerbose }: Props) {
                 const marker = ENEMY_MARKERS[seg.enemyIndex % ENEMY_MARKERS.length]
                 return (
                   <span key={j} className="log-entry__enemy" style={{ color: marker.color }}>
-                    {marker.symbol} {seg.name}
+                    <span className="log-entry__marker">{marker.symbol}</span>
+                    {seg.name}
                   </span>
                 )
               })}

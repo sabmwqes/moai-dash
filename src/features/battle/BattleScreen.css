@@ -888,6 +888,12 @@
   margin: 0 1px;
 }
 
+/* 記号ごとに字幅が違っても、敵の名前の開始位置をそろえる */
+.log-entry__marker {
+  display: inline-block;
+  width: 1.125rem;
+}
+
 /* ─── 7. BattleStatus ──────────────────────────────────────── */
 
 .status-item {
