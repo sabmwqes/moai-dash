@@ -84,24 +84,25 @@ export function BattleScreen({ onExit }: Props) {
           onExit={onExit}
           onHoverPairing={setHoveredPairing}
         />
-        <SkillPanel
-          skills={state.player.skills}
-          currentMp={state.player.currentMp}
-          onUseSkill={handleUseSkill}
-        />
-        <BattleLog
-          log={state.log}
-          isVerbose={state.verboseLog}
-          onToggleVerbose={handleToggleVerbose}
-        />
-        <BattleStatus
-          gold={state.gold}
-          exp={state.exp}
-          turnNumber={state.turnNumber}
-          battleNumber={state.battleNumber}
-          floorNumber={state.floorNumber}
-        />
-
+        <div className="battle-screen__right-bottom">
+          <SkillPanel
+            skills={state.player.skills}
+            currentMp={state.player.currentMp}
+            onUseSkill={handleUseSkill}
+          />
+          <BattleLog
+            log={state.log}
+            isVerbose={state.verboseLog}
+            onToggleVerbose={handleToggleVerbose}
+          />
+          <BattleStatus
+            gold={state.gold}
+            exp={state.exp}
+            turnNumber={state.turnNumber}
+            battleNumber={state.battleNumber}
+            floorNumber={state.floorNumber}
+          />
+        </div>
       </div>
     </div>
   )

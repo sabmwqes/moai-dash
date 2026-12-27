@@ -73,22 +73,13 @@ export function DicePanel({
                 onFocus={() => onHoverPairing(pairing)}
                 onBlur={() => onHoverPairing(null)}
               >
-                {/* Mini dice grouped by pair */}
-                <span className="pairing-btn__dice">
-                  {pair1.map((id) => (
-                    <span key={id} className={`mini-die mini-die--${id}`}>
-                      {dice[id] ?? '?'}
-                    </span>
-                  ))}
-                  <span className="pairing-btn__sep">+</span>
-                  {pair2.map((id) => (
-                    <span key={id} className={`mini-die mini-die--${id}`}>
-                      {dice[id] ?? '?'}
-                    </span>
-                  ))}
-                </span>
-                {/* Resulting sums */}
-                <span className="pairing-btn__sums">{sums[0]} + {sums[1]}</span>
+                {/* 上段にダイスの組、下段に合計。合計は自分の組の真下に置く */}
+                <PairDice ids={pair1} dice={dice} />
+                <span className="pairing-btn__sep">+</span>
+                <PairDice ids={pair2} dice={dice} />
+                <span className="pairing-btn__sum">{sums[0]}</span>
+                <span className="pairing-btn__sep">+</span>
+                <span className="pairing-btn__sum">{sums[1]}</span>
               </button>
             )
           })}
@@ -104,5 +95,18 @@ export function DicePanel({
         return <button type="button" className="roll-btn" disabled>—</button>
       })()}
     </div>
+  )
+}
+
+/** 1組になる2つのダイスを、小さく並べて表示する。 */
+function PairDice({ ids, dice }: { ids: DieId[]; dice: DiceState }) {
+  return (
+    <span className="pairing-btn__pair">
+      {ids.map((id) => (
+        <span key={id} className={`mini-die mini-die--${id}`}>
+          {dice[id] ?? '?'}
+        </span>
+      ))}
+    </span>
   )
 }

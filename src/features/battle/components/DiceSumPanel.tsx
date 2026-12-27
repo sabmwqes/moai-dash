@@ -62,12 +62,8 @@ export function DiceSumPanel({
                         <span className="enemy-action__marker" style={{ color: marker.color }}>
                           {marker.symbol}
                         </span>
-                        <div className="enemy-action__effect">
-                          <span className="enemy-action__icon">{display.icon}</span>
-                          {display.value !== undefined && (
-                            <span className="enemy-action__value">{display.value}</span>
-                          )}
-                        </div>
+                        <span className="enemy-action__icon">{display.icon}</span>
+                        <span className="enemy-action__value">{display.value}</span>
                       </div>
                     )
                   })
@@ -85,11 +81,13 @@ export function DiceSumPanel({
                   {DAMAGE_TABLE[sum]}
                 </span>
                 {selectedCount === 2 && <span className="dice-sum-row__times">×2</span>}
-                {isFrozen ? (
-                  <span className="dice-sum-row__frozen">❄️ FROZEN</span>
-                ) : (
-                  attacks.map((attack, i) => <AttackPreview attack={attack} key={i} />)
-                )}
+                <span className="dice-sum-row__outcome">
+                  {isFrozen ? (
+                    <span className="dice-sum-row__frozen">❄️ FROZEN</span>
+                  ) : (
+                    attacks.map((attack, i) => <AttackPreview attack={attack} key={i} />)
+                  )}
+                </span>
               </div>
             </div>
           )
@@ -105,8 +103,9 @@ function AttackPreview({ attack }: { attack: PlayerAttack }) {
   const marker = ENEMY_MARKERS[attack.targetIndex % ENEMY_MARKERS.length]
   return (
     <span className="attack-preview">
-      →<span style={{ color: marker.color }}>{marker.symbol}</span>
-      {attack.damage.value}
+      <span>→</span>
+      <span className="attack-preview__marker" style={{ color: marker.color }}>{marker.symbol}</span>
+      <span className="attack-preview__value">{attack.damage.value}</span>
     </span>
   )
 }

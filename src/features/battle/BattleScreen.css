@@ -7,7 +7,7 @@
   2. Shared panel base  — .battle-panel 共通スタイル
   3. BattleMainPanel    — アリーナ / 敵の配置 / キャラ / HP バー / 状態異常
   4. DiceSumPanel       — ヘッダー / テーブル行 / ホバー・アクティブ / 攻撃予測・凍結
-  5. DicePanel          — ダイス / ペアリングボタン / ロールボタン
+  5. DicePanel / SkillPanel — ダイス / ペアリングボタン / スキル / ロールボタン
   6. BattleLog          — ヘッダー / ログエントリ
   7. BattleStatus       — ステータスバー
   ─────────────────────────────────────────────────────────────
@@ -15,7 +15,13 @@
 
 /* ─── 1. BattleScreen ──────────────────────────────────────── */
 
+/*
+  整列と近接のルールは docs/style-design.md を参照。
+  パネルの内側の余白をそろえ、上下のパネルをまたいで左端・右端の線を通す。
+*/
 .battle-screen {
+  --battle-panel-padding: 1rem;
+
   display: grid;
   grid-template-columns: 0.5fr 0.5fr;
   grid-template-rows: 1fr;
@@ -26,14 +32,17 @@
   box-sizing: border-box;
 }
 
-.battle-screen__left {
-  display: flex;
-  flex-direction: column;
+/* 左右の列で段の比率を共有し、上段と下段の境目を同じ高さにそろえる */
+.battle-screen__left,
+.battle-screen__right {
+  display: grid;
+  grid-template-rows: minmax(0, 14fr) minmax(0, 11fr);
   gap: var(--moai-panel-gap);
+  min-width: 0;
   min-height: 0;
 }
 
-.battle-screen__right {
+.battle-screen__right-bottom {
   display: flex;
   flex-direction: column;
   gap: var(--moai-panel-gap);
@@ -52,14 +61,13 @@
 
 /* Left panels */
 .battle-panel--main {
-  flex: 5;
   display: flex;
   flex-direction: column;
-  padding: 0.75rem;
+  gap: 0.5rem;
+  padding: var(--battle-panel-padding);
 }
 
 .battle-panel--dice-sum {
-  flex: 5;
   display: flex;
   flex-direction: column;
   padding: 0;
@@ -67,28 +75,27 @@
 
 /* Right panels */
 .battle-panel--dice {
-  flex: 5;
   display: flex;
   flex-direction: column;
-  padding: 1rem;
-  gap: 0.75rem;
+  padding: var(--battle-panel-padding);
+  gap: 1rem;
 }
 
 .battle-panel--skills {
-  flex: 2;
+  flex: 3;
   display: flex;
   flex-direction: row;
   gap: 0.5rem;
-  padding: 0.75rem;
+  padding: 0.75rem var(--battle-panel-padding);
   overflow-x: auto;
 }
 
 .battle-panel--log {
-  flex: 2;
+  flex: 6;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  padding: 0.5rem 0.75rem 0.75rem;
+  padding: 0.5rem var(--battle-panel-padding) 0.75rem;
   overflow: hidden;
 }
 
@@ -165,13 +172,13 @@
   bottom: 0;
 }
 
+/* 項目ごとに列の幅を固定し、桁が増えても隣の項目を動かさない */
 .battle-panel--status {
-  flex: 1;
-  display: flex;
-  flex-direction: row;
+  flex: 2;
+  display: grid;
+  grid-template-columns: repeat(3, 5.25rem) 1fr repeat(2, 5.25rem);
   align-items: center;
-  gap: 1rem;
-  padding: 0.5rem 1rem;
+  padding: 0.5rem var(--battle-panel-padding);
   font-family: 'IBM Plex Mono', 'Consolas', 'Courier New', monospace;
   font-size: 0.82rem;
   letter-spacing: 0.05em;
@@ -180,19 +187,37 @@
 
 /* ─── 3. BattleMainPanel ───────────────────────────────────── */
 
+/*
+  キャラクターの置き場所。先頭の敵をプレイヤーに最も近い右上へ置く。
+  列の幅と段の高さを固定し、敵が減っても状態異常が増えても座標を動かさない。
+  余った幅はすべてキャラクター同士の間隔に回す。
+*/
 .battle-main__arena {
   flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  gap: 0.375rem;
+  display: grid;
+  grid-template-columns: repeat(2, 7rem) auto 7rem;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    'enemy-2 enemy-1 versus player'
+    'enemy-4 enemy-3 .      player';
+  justify-content: space-between;
   min-height: 0;
 }
 
+/* 敵が2体以下の戦闘は1段だけ使い、上下の中央に置く */
+.battle-main__arena--single-row {
+  grid-template-rows: 13rem;
+  grid-template-areas: 'enemy-2 enemy-1 versus player';
+  align-content: center;
+}
+
+/* 先頭の敵とプレイヤーの、アイコン枠の中心に高さを合わせる */
 .battle-main__versus {
-  flex: 0 0 auto;
+  grid-area: versus;
+  height: 3.25rem;
   font-family: var(--moai-font-display);
   font-size: 1.1rem;
+  line-height: 3.25rem;
   opacity: 0.4;
 }
 
@@ -208,80 +233,74 @@
   color: rgb(247 247 247 / 72%);
 }
 
-/* 敵の配置。先頭の敵をプレイヤーに最も近い右上へ置き、左、次の段の順に並べる */
-.battle-enemies {
-  flex: 1 1 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.375rem;
-  min-width: 0;
-}
-
-.battle-enemies--multiple {
-  flex-grow: 2;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.battle-enemies--multiple .battle-char:nth-child(odd)  { grid-column: 2; }
-.battle-enemies--multiple .battle-char:nth-child(even) { grid-column: 1; }
-.battle-enemies--multiple .battle-char:nth-child(-n + 2) { grid-row: 1; }
-.battle-enemies--multiple .battle-char:nth-child(n + 3)  { grid-row: 2; }
-
-/* Character card */
+/* キャラクター1体分。アイコン枠・名前・メーター・状態異常の左端を1本の線にそろえる */
 .battle-char {
-  flex: 1 1 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 0.25rem;
   min-width: 0;
 }
 
+.battle-char--enemy-1 { grid-area: enemy-1; }
+.battle-char--enemy-2 { grid-area: enemy-2; }
+.battle-char--enemy-3 { grid-area: enemy-3; }
+.battle-char--enemy-4 { grid-area: enemy-4; }
+.battle-char--player  { grid-area: player; }
+
+/* 絵文字の余白は環境ごとに違うため、枠を基準にして左端をそろえる */
+.battle-char__portrait {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  width: 3.25rem;
+  height: 3.25rem;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 30%);
+}
+
 .battle-char .char-icon--lg {
-  width: 3rem;
-  height: 3rem;
-  font-size: 3rem;
-}
-
-.battle-char__emoji {
-  font-size: 3rem;
-}
-
-/* Mirrored emoji for right-side characters */
-.battle-char__emoji--mirrored {
-  display: inline-block;
-  transform: scaleX(-1);
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 2.5rem;
 }
 
 .battle-char__name {
+  display: flex;
+  align-items: center;
   max-width: 100%;
-  overflow: hidden;
   font-family: 'Rajdhani', 'Trebuchet MS', sans-serif;
   font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.04em;
-  text-overflow: ellipsis;
+  line-height: 1.25;
   text-transform: uppercase;
+}
+
+.battle-char__name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Enemy identifier marker before name */
+/* 記号ごとに字幅が違っても、名前の開始位置をそろえる */
 .battle-char__marker {
-  margin-right: 0.2rem;
+  flex: 0 0 1rem;
+  font-size: 0.7rem;
 }
 
 /* 敵のアイコンと名前。クリックで攻撃対象に選ぶ */
 .battle-char__target {
-  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.25rem;
-  width: min(100%, 7.5rem);
-  padding: 0.25rem 0.25rem 0.125rem;
-  border: 1px solid transparent;
+  width: 100%;
+  padding: 0;
+  border: 0;
   background: transparent;
   color: inherit;
+  text-align: left;
   cursor: pointer;
 }
 
@@ -289,38 +308,42 @@
   cursor: default;
 }
 
-.battle-char__target:hover:not(:disabled),
 .battle-char__target:focus-visible {
   outline: none;
+}
+
+.battle-char__target:hover:not(:disabled) .battle-char__portrait,
+.battle-char__target:focus-visible .battle-char__portrait {
   border-color: var(--moai-line);
 }
 
-.battle-char__target--selected,
-.battle-char__target--selected:hover:not(:disabled) {
+.battle-char__target--selected .battle-char__portrait,
+.battle-char__target--selected:hover:not(:disabled) .battle-char__portrait {
   border-color: var(--moai-accent);
-  background: rgb(0 240 255 / 10%);
+  background: rgb(0 240 255 / 14%);
 }
 
-.battle-char__target--selected:focus-visible {
+.battle-char__target:focus-visible .battle-char__portrait {
   outline: 1px solid var(--moai-line);
+  outline-offset: 0.125rem;
 }
 
+/* アイコン枠の右隣に下端をそろえて浮かせ、対象が変わっても周りを動かさない */
 .battle-char__target-label {
   position: absolute;
-  top: 0;
-  left: 0;
-  padding: 0.0625rem 0.1875rem;
+  bottom: -1px;
+  left: calc(100% + 0.375rem);
+  padding: 0.125rem 0.25rem;
   background: var(--moai-accent);
   color: #000;
   font-family: var(--moai-font-mono);
-  font-size: 0.5rem;
+  font-size: 0.6rem;
   font-weight: 700;
   line-height: 1;
 }
 
 /* HP / MP メーター */
 .resource-meter {
-  width: min(100%, 6rem);
   display: flex;
   flex-direction: column;
   gap: 0.1875rem;
@@ -359,14 +382,15 @@
   background: var(--moai-accent);
 }
 
-/* 状態異常。横に並べ、入りきらなければ折り返して全部見せる */
+/*
+  状態異常。左から同じ幅の列に並べ、入りきらなければ次の行へ折り返して全部見せる。
+  行が増えてもアイコンと数値の縦の線がそろう。
+*/
 .status-effects {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.125rem 0.375rem;
-  max-width: 100%;
-  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 0.125rem;
+  margin: 0.125rem 0 0;
   padding: 0;
   list-style: none;
 }
@@ -374,7 +398,7 @@
 .status-effect {
   display: flex;
   align-items: center;
-  gap: 0.0625rem;
+  gap: 0.125rem;
   padding: 0;
   border: 0;
   background: transparent;
@@ -384,6 +408,11 @@
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
   cursor: help;
+}
+
+.status-effect__icon {
+  flex: 0 0 1rem;
+  text-align: center;
 }
 
 .status-effect:hover,
@@ -405,9 +434,9 @@
   color: rgb(247 247 247 / 40%);
 }
 
-.dice-sum-header__enemy  { flex: 1; padding: 0.3125rem 0.5rem; text-align: right; }
+.dice-sum-header__enemy  { flex: 1; padding: 0.3125rem 0.75rem; text-align: right; }
 .dice-sum-header__sum    { width: 2.5rem; text-align: center; padding: 0.3125rem 0; border-left: 1px solid rgb(255 255 255 / 12%); border-right: 1px solid rgb(255 255 255 / 12%); }
-.dice-sum-header__player { flex: 1; padding: 0.3125rem 0.5rem; text-align: left; }
+.dice-sum-header__player { flex: 1; padding: 0.3125rem 0.75rem; text-align: left; }
 
 /* Table */
 .dice-sum-table {
@@ -459,7 +488,7 @@
 /* Enemy actions — individual action units are arranged side by side */
 .dice-sum-row__enemy {
   flex: 1;
-  padding: 0.25rem 0.5rem;
+  padding: 0.25rem 0.75rem;
   font-size: 0.82rem;
   font-family: var(--moai-font-mono);
 }
@@ -469,60 +498,53 @@
   flex-wrap: nowrap;
   align-items: center;
   justify-content: safe flex-end;
-  gap: 0.25rem 0.5rem;
+  gap: 0.75rem;
 }
 
+/* アイコン列と数値列の幅を固定し、行をまたいで縦の線をそろえる。数値はアイコンのすぐ隣に置く */
 .enemy-action {
+  position: relative;
   display: grid;
-  grid-template-areas: 'stack';
-  place-items: center;
+  grid-template-columns: 1.125rem minmax(2ch, auto);
+  column-gap: 0.125rem;
+  align-items: center;
   flex: 0 0 auto;
-  min-width: 2rem;
   height: 2rem;
   font-variant-numeric: tabular-nums;
 }
 
+/* どの敵の行動かを、アイコンの真上に示す */
 .enemy-action__marker {
-  grid-area: stack;
-  align-self: start;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1.125rem;
   font-size: 0.55rem;
   line-height: 0.55rem;
   text-align: center;
 }
 
-.enemy-action__effect {
-  grid-area: stack;
-  display: flex;
-  align-items: center;
-  gap: 0;
-}
-
 .enemy-action__icon {
-  width: 1rem;
   text-align: center;
 }
 
 .enemy-action__value {
-  text-align: right;
   color: var(--moai-text);
 }
 
-/* Player damage — left-aligned, always visible */
+/* 自分の行動。基礎値・×2・攻撃結果の列を固定し、選択中に表示が増えても動かさない */
 .dice-sum-row__player {
   flex: 1;
-  display: flex;
+  display: grid;
+  grid-template-columns: 2ch 1.5rem minmax(0, 1fr);
+  column-gap: 0.5rem;
   align-items: center;
-  gap: 0.5rem;
+  align-self: stretch;
   min-width: 0;
-  padding: 0.25rem 0.5rem;
-  text-align: left;
+  padding: 0.25rem 0.75rem;
   white-space: nowrap;
   font-family: 'IBM Plex Mono', 'Consolas', 'Courier New', monospace;
   font-size: 0.82rem;
-}
-
-.dice-sum-row__base {
-  min-width: 1.25rem;
 }
 
 /* Brighten player damage when this sum is active */
@@ -534,6 +556,7 @@
 /* 同じ出目を2組作ったときの印。敵の行動側にも出す */
 .dice-sum-row__times {
   flex: 0 0 auto;
+  justify-self: start;
   padding: 0 0.1875rem;
   background: var(--moai-accent);
   color: #000;
@@ -542,11 +565,23 @@
 }
 
 /* 攻撃対象と補正後ダメージの予測 */
-.attack-preview {
-  display: inline-flex;
+.dice-sum-row__outcome {
+  grid-column: 3;
+  display: flex;
   align-items: center;
-  gap: 0.1875rem;
+  gap: 0.75rem;
+}
+
+.attack-preview {
+  display: inline-grid;
+  grid-template-columns: 1ch 1rem minmax(2ch, auto);
+  column-gap: 0.125rem;
+  align-items: center;
   font-weight: 700;
+}
+
+.attack-preview__marker {
+  text-align: center;
 }
 
 /* Freeze で凍った出目。敵の行動は発動するため、自分の側だけを弱める */
@@ -558,7 +593,6 @@
 
 .dice-sum-row--frozen .dice-sum-row__player {
   background: rgb(68 255 255 / 14%);
-  align-self: stretch;
 }
 
 .dice-sum-row__frozen {
@@ -566,7 +600,7 @@
   font-size: 0.7rem;
 }
 
-/* ─── 5. DicePanel ─────────────────────────────────────────── */
+/* ─── 5. DicePanel / SkillPanel ────────────────────────────── */
 
 /* Dice grid */
 .dice-grid {
@@ -610,7 +644,6 @@
   font-size: 0.75rem;
   font-family: 'IBM Plex Mono', 'Consolas', 'Courier New', monospace;
   font-weight: 700;
-  letter-spacing: 0.06em;
 }
 
 .die__label--A { color: #00f0ff; }
@@ -618,15 +651,15 @@
 .die__label--C { color: #ffff00; }
 .die__label--D { color: #ff00ff; }
 
-/* Pairing buttons — horizontal row, each button stacks content vertically */
+/* Pairing buttons — horizontal row of equal-width buttons */
 .pairing-buttons {
   display: flex;
   flex-direction: row;
-  gap: 0.375rem;
+  gap: 0.5rem;
 }
 
-.pairing-btn {
-  flex: 1;
+.pairing-btn,
+.skill-btn {
   border: 2px solid var(--moai-line);
   background: rgb(0 0 0 / 85%);
   color: var(--moai-text);
@@ -635,14 +668,23 @@
   padding: 0.5rem 0.75rem;
   cursor: pointer;
   transition: border-color 120ms ease, background-color 120ms ease;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+}
+
+/* 上段の組と下段の合計を同じ列に置き、2つの「+」を縦にそろえる */
+.pairing-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: center;
+  place-items: center;
   gap: 0.375rem;
 }
 
 .pairing-btn:hover,
-.pairing-btn:focus-visible {
+.pairing-btn:focus-visible,
+.skill-btn:hover,
+.skill-btn:focus-visible {
   outline: none;
   border-color: var(--moai-accent);
   background: rgb(0 240 255 / 14%);
@@ -672,21 +714,23 @@
 .mini-die--C { color: #ffff00; }
 .mini-die--D { color: #ff00ff; }
 
-.pairing-btn__dice {
+.pairing-btn__pair {
   display: flex;
-  align-items: center;
   gap: 0.1875rem;
 }
 
 .pairing-btn__sep {
   opacity: 0.45;
-  margin: 0 0.125rem;
 }
 
-.pairing-btn__sums {
-  opacity: 0.85;
+.pairing-btn__sum {
   font-size: 0.88rem;
-  white-space: nowrap;
+}
+
+.battle-skills__empty {
+  font-family: var(--moai-font-mono);
+  font-size: 0.75rem;
+  opacity: 0.4;
 }
 
 /* Roll / Confirm / Continue button — pinned to bottom of dice panel */
@@ -704,7 +748,9 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  padding: 0.75rem 1.5rem 0.75rem 3.5rem;
+  /* 左の「>」(2.5rem) を除いた範囲の中央に文字を置く。字間の余りも打ち消す */
+  padding: 0.75rem 1.5rem 0.75rem 4rem;
+  text-indent: 0.08em;
   cursor: pointer;
   overflow: hidden;
   transition:
@@ -724,6 +770,7 @@
   color: var(--moai-cta-edge);
   font-family: var(--moai-font-mono);
   font-size: 1rem;
+  text-indent: 0;
   transition:
     background-color 120ms ease,
     color 120ms ease,
@@ -813,7 +860,11 @@
   outline: 1px solid var(--moai-line);
 }
 
+/* ターン番号の列を固定し、桁数や折り返しに関係なく本文の左端をそろえる */
 .log-entry {
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr);
+  column-gap: 0.25rem;
   font-family: 'IBM Plex Mono', 'Consolas', 'Courier New', monospace;
   font-size: 0.75rem;
   line-height: 1.5;
@@ -824,7 +875,6 @@
 
 .log-entry__turn {
   color: var(--moai-accent);
-  margin-right: 0.375rem;
 }
 
 /* 詳細表示でだけ出る、計算の内訳や不発の理由 */
@@ -844,6 +894,15 @@
   display: flex;
   gap: 0.25rem;
   align-items: center;
+}
+
+/* GOLD・EXP は進行状況と離し、パネルの右側へ寄せる */
+.status-item--resource {
+  grid-column: 5;
+}
+
+.status-item--resource + .status-item {
+  grid-column: 6;
 }
 
 .status-item__label {

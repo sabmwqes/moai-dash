@@ -8,7 +8,7 @@ type Props = {
   onDescribe: (effect: ActiveStatusEffect | null) => void
 }
 
-/** かかっている状態異常を横並びにし、入りきらなければ折り返して全部表示する。 */
+/** かかっている状態異常を左から同じ幅の列に並べ、入りきらなければ折り返して全部表示する。 */
 export function StatusEffectList({ effects, onDescribe }: Props) {
   if (effects.length === 0) return null
 
@@ -30,7 +30,7 @@ export function StatusEffectList({ effects, onDescribe }: Props) {
               onClick={() => onDescribe(effect)}
             >
               <span className="status-effect__icon">{icon}</span>
-              {value}
+              <span>{value}</span>
             </button>
           </li>
         )

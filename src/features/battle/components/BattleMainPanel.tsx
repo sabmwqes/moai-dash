@@ -31,54 +31,61 @@ export function BattleMainPanel({
     .filter(({ enemy }) => enemy.state.currentHp > 0)
   const hasChoice = canSelectTarget && aliveEnemies.length > 1
 
+  // 段数は戦闘開始時の数で決める。途中で敵が減っても、置き場所の座標は動かさない
+  const isSingleRow = enemies.length <= 2
+
   return (
     <div className="battle-panel battle-panel--main">
-      <div className="battle-main__arena">
+      <div className={`battle-main__arena${isSingleRow ? ' battle-main__arena--single-row' : ''}`}>
         {/* Enemies (left side - mirrored) */}
-        <div className={`battle-enemies${aliveEnemies.length > 1 ? ' battle-enemies--multiple' : ''}`}>
-          {aliveEnemies.map(({ enemy, enemyIndex }) => {
-            const marker = ENEMY_MARKERS[enemyIndex % ENEMY_MARKERS.length]
-            const { currentHp, statusEffects } = enemy.state
-            const isTarget = hasChoice && enemyIndex === targetIndex
-            return (
-              <div className="battle-char" key={enemyIndex}>
-                <button
-                  type="button"
-                  className={`battle-char__target${isTarget ? ' battle-char__target--selected' : ''}`}
-                  disabled={!hasChoice}
-                  aria-pressed={isTarget}
-                  aria-label={`Target ${marker.symbol} ${enemy.data.name}, HP ${currentHp} / ${enemy.data.hp}`}
-                  onClick={() => onSelectTarget(enemyIndex)}
-                >
-                  {isTarget && <span className="battle-char__target-label">TARGET</span>}
+        {aliveEnemies.map(({ enemy, enemyIndex }, slotIndex) => {
+          const marker = ENEMY_MARKERS[enemyIndex % ENEMY_MARKERS.length]
+          const { currentHp, statusEffects } = enemy.state
+          const isTarget = hasChoice && enemyIndex === targetIndex
+          return (
+            <div className={`battle-char battle-char--enemy-${slotIndex + 1}`} key={enemyIndex}>
+              <button
+                type="button"
+                className={`battle-char__target${isTarget ? ' battle-char__target--selected' : ''}`}
+                disabled={!hasChoice}
+                aria-pressed={isTarget}
+                aria-label={`Target ${marker.symbol} ${enemy.data.name}, HP ${currentHp} / ${enemy.data.hp}`}
+                onClick={() => onSelectTarget(enemyIndex)}
+              >
+                <span className="battle-char__portrait">
                   <CharIcon icon={enemy.data.icon} size="lg" mirrored />
-                  <span className="battle-char__name">
-                    <span className="battle-char__marker" style={{ color: marker.color }}>
-                      {marker.symbol}
-                    </span>
-                    {enemy.data.name}
+                  {isTarget && <span className="battle-char__target-label">TARGET</span>}
+                </span>
+                <span className="battle-char__name">
+                  <span className="battle-char__marker" style={{ color: marker.color }}>
+                    {marker.symbol}
                   </span>
-                </button>
-                <ResourceMeter
-                  label="HP"
-                  ariaLabel={`${enemy.data.name} HP`}
-                  current={currentHp}
-                  max={enemy.data.hp}
-                  color={hpBarColor(currentHp, enemy.data.hp)}
-                />
-                <StatusEffectList effects={statusEffects} onDescribe={setDescribedEffect} />
-              </div>
-            )
-          })}
-        </div>
+                  <span className="battle-char__name-text">{enemy.data.name}</span>
+                </span>
+              </button>
+              <ResourceMeter
+                label="HP"
+                ariaLabel={`${enemy.data.name} HP`}
+                current={currentHp}
+                max={enemy.data.hp}
+                color={hpBarColor(currentHp, enemy.data.hp)}
+              />
+              <StatusEffectList effects={statusEffects} onDescribe={setDescribedEffect} />
+            </div>
+          )
+        })}
 
         {/* VS */}
         <span className="battle-main__versus">VS</span>
 
         {/* Player (right side) */}
         <div className="battle-char battle-char--player">
-          <CharIcon icon={player.icon} size="lg" />
-          <span className="battle-char__name">YOU</span>
+          <span className="battle-char__portrait">
+            <CharIcon icon={player.icon} size="lg" />
+          </span>
+          <span className="battle-char__name">
+            <span className="battle-char__name-text">YOU</span>
+          </span>
           <ResourceMeter
             label="HP"
             ariaLabel="Player HP"

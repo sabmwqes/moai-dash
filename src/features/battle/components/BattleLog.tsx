@@ -40,15 +40,17 @@ export function BattleLog({ log, isVerbose, onToggleVerbose }: Props) {
         {entries.map(({ entry, index }) => (
           <div className={`log-entry${entry.isDetail ? ' log-entry--detail' : ''}`} key={index}>
             <span className="log-entry__turn">T{entry.turn}</span>
-            {entry.segments.map((seg, j) => {
-              if (seg.kind === 'text') return <span key={j}>{seg.text}</span>
-              const marker = ENEMY_MARKERS[seg.enemyIndex % ENEMY_MARKERS.length]
-              return (
-                <span key={j} className="log-entry__enemy" style={{ color: marker.color }}>
-                  {marker.symbol} {seg.name}
-                </span>
-              )
-            })}
+            <span>
+              {entry.segments.map((seg, j) => {
+                if (seg.kind === 'text') return <span key={j}>{seg.text}</span>
+                const marker = ENEMY_MARKERS[seg.enemyIndex % ENEMY_MARKERS.length]
+                return (
+                  <span key={j} className="log-entry__enemy" style={{ color: marker.color }}>
+                    {marker.symbol} {seg.name}
+                  </span>
+                )
+              })}
+            </span>
           </div>
         ))}
       </OverlayScrollArea>

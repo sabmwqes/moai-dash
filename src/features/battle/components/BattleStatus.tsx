@@ -21,7 +21,7 @@ export function BattleStatus({ gold, exp, turnNumber, battleNumber, floorNumber 
         <span className="status-item__label">TURN</span>
         <span className="status-item__value">{turnNumber}</span>
       </div>
-      <div className="status-item" style={{ marginLeft: 'auto' }}>
+      <div className="status-item status-item--resource">
         <span className="status-item__label">GOLD</span>
         <span className="status-item__value">{gold}</span>
       </div>
