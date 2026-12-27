@@ -70,6 +70,8 @@ export function DicePanel({
                 onClick={() => onSelectPairing(pairing)}
                 onMouseEnter={() => onHoverPairing(pairing)}
                 onMouseLeave={() => onHoverPairing(null)}
+                onFocus={() => onHoverPairing(pairing)}
+                onBlur={() => onHoverPairing(null)}
               >
                 {/* Mini dice grouped by pair */}
                 <span className="pairing-btn__dice">

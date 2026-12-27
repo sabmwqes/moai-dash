@@ -1,107 +1,113 @@
-import type { PlayerState, EnemyInstance } from '../../../types/game'
-import { ENEMY_MARKERS } from '../../../types/game'
+import { useState } from 'react'
+import type { ActiveStatusEffect, EnemyInstance, PlayerState } from '../../../types/game'
+import { ENEMY_MARKERS, STATUS_REGISTRY } from '../../../types/game'
 import { hpBarColor } from '../battleUtils'
+import { formatStatusValue } from '../statusEffects'
 import { CharIcon } from '../../../components/CharIcon'
+import { ResourceMeter } from './ResourceMeter'
+import { StatusEffectList } from './StatusEffectList'
 
 type Props = {
   player: PlayerState
   enemies: EnemyInstance[]
+  /** 次の攻撃で狙う敵の番号。いなければ -1 */
+  targetIndex: number
+  canSelectTarget: boolean
+  onSelectTarget: (enemyIndex: number) => void
 }
 
-export function BattleMainPanel({ player, enemies }: Props) {
-  const aliveEnemies = enemies.filter((e) => e.state.currentHp > 0)
+export function BattleMainPanel({
+  player,
+  enemies,
+  targetIndex,
+  canSelectTarget,
+  onSelectTarget,
+}: Props) {
+  const [describedEffect, setDescribedEffect] = useState<ActiveStatusEffect | null>(null)
+
+  // 倒された敵は詰めて表示する。識別マーカーが変わらないよう、元の番号を持たせておく
+  const aliveEnemies = enemies
+    .map((enemy, enemyIndex) => ({ enemy, enemyIndex }))
+    .filter(({ enemy }) => enemy.state.currentHp > 0)
+  const hasChoice = canSelectTarget && aliveEnemies.length > 1
 
   return (
     <div className="battle-panel battle-panel--main">
       <div className="battle-main__arena">
         {/* Enemies (left side - mirrored) */}
-        {aliveEnemies.map((enemy, i) => {
-          const marker = ENEMY_MARKERS[i % ENEMY_MARKERS.length]
-          return (
-            <div className="battle-char" key={i}>
-              <CharIcon icon={enemy.data.icon} size="lg" mirrored/>
-              <span className="battle-char__name">
-                <span className="battle-char__marker" style={{ color: marker.color }}>
-                  {marker.symbol}
-                </span>
-                {enemy.data.name}
-              </span>
-              <div className="resource-meter">
-                <div className="resource-meter__header">
-                  <span>HP</span>
-                  <span className="resource-meter__value">{enemy.state.currentHp} / {enemy.data.hp}</span>
-                </div>
-                <div
-                  className="resource-bar"
-                  role="progressbar"
-                  aria-label={`${enemy.data.name} HP`}
-                  aria-valuemin={0}
-                  aria-valuemax={enemy.data.hp}
-                  aria-valuenow={enemy.state.currentHp}
+        <div className={`battle-enemies${aliveEnemies.length > 1 ? ' battle-enemies--multiple' : ''}`}>
+          {aliveEnemies.map(({ enemy, enemyIndex }) => {
+            const marker = ENEMY_MARKERS[enemyIndex % ENEMY_MARKERS.length]
+            const { currentHp, statusEffects } = enemy.state
+            const isTarget = hasChoice && enemyIndex === targetIndex
+            return (
+              <div className="battle-char" key={enemyIndex}>
+                <button
+                  type="button"
+                  className={`battle-char__target${isTarget ? ' battle-char__target--selected' : ''}`}
+                  disabled={!hasChoice}
+                  aria-pressed={isTarget}
+                  aria-label={`Target ${marker.symbol} ${enemy.data.name}, HP ${currentHp} / ${enemy.data.hp}`}
+                  onClick={() => onSelectTarget(enemyIndex)}
                 >
-                  <div
-                    className="resource-bar__fill"
-                    style={{
-                      width: `${(enemy.state.currentHp / enemy.data.hp) * 100}%`,
-                      background: hpBarColor(enemy.state.currentHp, enemy.data.hp),
-                    }}
-                  />
-                </div>
+                  {isTarget && <span className="battle-char__target-label">TARGET</span>}
+                  <CharIcon icon={enemy.data.icon} size="lg" mirrored />
+                  <span className="battle-char__name">
+                    <span className="battle-char__marker" style={{ color: marker.color }}>
+                      {marker.symbol}
+                    </span>
+                    {enemy.data.name}
+                  </span>
+                </button>
+                <ResourceMeter
+                  label="HP"
+                  ariaLabel={`${enemy.data.name} HP`}
+                  current={currentHp}
+                  max={enemy.data.hp}
+                  color={hpBarColor(currentHp, enemy.data.hp)}
+                />
+                <StatusEffectList effects={statusEffects} onDescribe={setDescribedEffect} />
               </div>
-            </div>
-          )
-        })}
+            )
+          })}
+        </div>
 
         {/* VS */}
         <span className="battle-main__versus">VS</span>
 
         {/* Player (right side) */}
-        <div className="battle-char">
-          <CharIcon icon={player.icon} size="lg"/>
+        <div className="battle-char battle-char--player">
+          <CharIcon icon={player.icon} size="lg" />
           <span className="battle-char__name">YOU</span>
-          <div className="resource-meter">
-            <div className="resource-meter__header">
-              <span>HP</span>
-              <span className="resource-meter__value">{player.currentHp} / {player.maxHp}</span>
-            </div>
-            <div
-              className="resource-bar"
-              role="progressbar"
-              aria-label="Player HP"
-              aria-valuemin={0}
-              aria-valuemax={player.maxHp}
-              aria-valuenow={player.currentHp}
-            >
-              <div
-                className="resource-bar__fill"
-                style={{
-                  width: `${(player.currentHp / player.maxHp) * 100}%`,
-                  background: hpBarColor(player.currentHp, player.maxHp),
-                }}
-              />
-            </div>
-          </div>
-          <div className="resource-meter">
-            <div className="resource-meter__header">
-              <span>MP</span>
-              <span className="resource-meter__value">{player.currentMp} / {player.maxMp}</span>
-            </div>
-            <div
-              className="resource-bar"
-              role="progressbar"
-              aria-label="Player MP"
-              aria-valuemin={0}
-              aria-valuemax={player.maxMp}
-              aria-valuenow={player.currentMp}
-            >
-              <div
-                className="resource-bar__fill resource-bar__fill--mp"
-                style={{ width: `${(player.currentMp / player.maxMp) * 100}%` }}
-              />
-            </div>
-          </div>
+          <ResourceMeter
+            label="HP"
+            ariaLabel="Player HP"
+            current={player.currentHp}
+            max={player.maxHp}
+            color={hpBarColor(player.currentHp, player.maxHp)}
+          />
+          <ResourceMeter
+            label="MP"
+            ariaLabel="Player MP"
+            current={player.currentMp}
+            max={player.maxMp}
+            fillClassName="resource-bar__fill--mp"
+          />
+          <StatusEffectList effects={player.statusEffects} onDescribe={setDescribedEffect} />
         </div>
       </div>
+
+      {/* 状態異常の説明。高さを固定し、表示が変わってもレイアウトを動かさない */}
+      <p className="battle-main__info">
+        {describedEffect
+          ? describeEffect(describedEffect)
+          : hasChoice && 'Click an enemy to change your target.'}
+      </p>
     </div>
   )
+}
+
+function describeEffect(effect: ActiveStatusEffect): string {
+  const { icon, name, description } = STATUS_REGISTRY[effect.id]
+  return `${icon} ${name} ${formatStatusValue(effect)} — ${description}`
 }

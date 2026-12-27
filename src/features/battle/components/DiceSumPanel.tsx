@@ -1,34 +1,27 @@
-import type { DiceSum, PlacedEnemyAction, DicePairing, DiceState } from '../../../types/game'
+import type { DiceSum, EnemyAction, PlacedEnemyAction } from '../../../types/game'
 import { DAMAGE_TABLE, ENEMY_MARKERS, STATUS_REGISTRY } from '../../../types/game'
-import { computeSums } from '../battleUtils'
+import type { PlayerAttack } from '../battleTurn'
+import { ALL_SUMS } from '../battleUtils'
 import { OverlayScrollArea } from './OverlayScrollArea'
-
-const ALL_SUMS: DiceSum[] = [2, 3, 4, 5, 6, 7, 8]
 
 type Props = {
   placedActions: PlacedEnemyAction[]
-  selectedPairing: DicePairing | null
-  hoveredPairing: DicePairing | null
-  dice: DiceState
+  frozenSums: DiceSum[]
+  /** 選択中、またはホバー中の組み合わせで起こる攻撃の予測 */
+  previewAttacks: PlayerAttack[]
+  /** 予測中の2つの出目。同じ出目が2つ並ぶこともある */
+  previewSums: DiceSum[]
+  /** ホバー中は行全体を強調する */
+  isHovering: boolean
 }
 
-export function DiceSumPanel({ placedActions, selectedPairing, hoveredPairing, dice }: Props) {
-  // Compute which sums are "active" from the selected pairing
-  const activeSums = new Set<DiceSum>()
-  if (selectedPairing && dice.A !== null) {
-    const [s1, s2] = computeSums(dice, selectedPairing)
-    activeSums.add(s1)
-    activeSums.add(s2)
-  }
-
-  // Compute which sums are hovered (preview before selection)
-  const hoveredSums = new Set<DiceSum>()
-  if (hoveredPairing && dice.A !== null) {
-    const [h1, h2] = computeSums(dice, hoveredPairing)
-    hoveredSums.add(h1)
-    hoveredSums.add(h2)
-  }
-
+export function DiceSumPanel({
+  placedActions,
+  frozenSums,
+  previewAttacks,
+  previewSums,
+  isHovering,
+}: Props) {
   return (
     <div className="battle-panel battle-panel--dice-sum">
       {/* Header: ENEMY ACTION | SUM | MY ACTION */}
@@ -40,48 +33,63 @@ export function DiceSumPanel({ placedActions, selectedPairing, hoveredPairing, d
 
       <div className="dice-sum-table">
         {ALL_SUMS.map((sum) => {
-          const actions = placedActions.filter((a) => a.targetSum === sum)
-          const isActive = activeSums.has(sum)
-          const isHovered = hoveredSums.has(sum)
+          const placedOnSum = placedActions.filter((placed) => placed.targetSum === sum)
+          const attacks = previewAttacks.filter((attack) => attack.sum === sum)
+          const selectedCount = previewSums.filter((previewSum) => previewSum === sum).length
+          const isActive = selectedCount > 0
+          const isFrozen = frozenSums.includes(sum)
 
           return (
             <div
-              className={`dice-sum-row${isHovered ? ' dice-sum-row--active' : ''}`}
+              className={[
+                'dice-sum-row',
+                isActive && isHovering ? 'dice-sum-row--active' : '',
+                isFrozen ? 'dice-sum-row--frozen' : '',
+              ].filter(Boolean).join(' ')}
               key={sum}
             >
               {/* Enemy actions — right-aligned */}
               <OverlayScrollArea className="dice-sum-row__enemy" orientation="horizontal">
-                {actions.map((a, i) => {
-                  const marker = ENEMY_MARKERS[a.enemyIndex % ENEMY_MARKERS.length]
-                  return (
-                    a.action.actions.map((action, actionIndex) => {
-                      const display = getActionDisplay(action)
-                      return (
-                        <div className="enemy-action" key={`${i}-${actionIndex}`}>
-                          <span className="enemy-action__marker" style={{ color: marker.color }}>
-                            {marker.symbol}
-                          </span>
-                          <div className="enemy-action__effect">
-                            <span className="enemy-action__icon">{display.icon}</span>
-                            {display.value !== undefined && (
-                              <span className="enemy-action__value">{display.value}</span>
-                            )}
-                          </div>
+                {selectedCount === 2 && placedOnSum.length > 0 && (
+                  <span className="dice-sum-row__times">×2</span>
+                )}
+                {placedOnSum.map((placed, i) => {
+                  const marker = ENEMY_MARKERS[placed.enemyIndex % ENEMY_MARKERS.length]
+                  return placed.action.actions.map((action, actionIndex) => {
+                    const display = getActionDisplay(action)
+                    return (
+                      <div className="enemy-action" key={`${i}-${actionIndex}`} title={display.title}>
+                        <span className="enemy-action__marker" style={{ color: marker.color }}>
+                          {marker.symbol}
+                        </span>
+                        <div className="enemy-action__effect">
+                          <span className="enemy-action__icon">{display.icon}</span>
+                          {display.value !== undefined && (
+                            <span className="enemy-action__value">{display.value}</span>
+                          )}
                         </div>
-                      )
-                    })
-                  )
+                      </div>
+                    )
+                  })
                 })}
               </OverlayScrollArea>
 
               {/* Sum number — center */}
-              <div className={`dice-sum-row__number${isActive ? ' dice-sum-row__number--hovered' : ''}`}>{sum}</div>
+              <div className={`dice-sum-row__number${isActive ? ' dice-sum-row__number--hovered' : ''}`}>
+                {sum}
+              </div>
 
-              {/* Player damage — left-aligned, always visible */}
+              {/* Player damage — 基礎値は常に表示し、選択中は対象と補正後ダメージを添える */}
               <div className="dice-sum-row__player">
-                <span className={isActive ? 'dice-sum-row__player--active' : ''}>
+                <span className={`dice-sum-row__base${isActive ? ' dice-sum-row__base--active' : ''}`}>
                   {DAMAGE_TABLE[sum]}
                 </span>
+                {selectedCount === 2 && <span className="dice-sum-row__times">×2</span>}
+                {isFrozen ? (
+                  <span className="dice-sum-row__frozen">❄️ FROZEN</span>
+                ) : (
+                  attacks.map((attack, i) => <AttackPreview attack={attack} key={i} />)
+                )}
               </div>
             </div>
           )
@@ -91,20 +99,37 @@ export function DiceSumPanel({ placedActions, selectedPairing, hoveredPairing, d
   )
 }
 
-function getActionDisplay(action: PlacedEnemyAction['action']['actions'][number]): {
+/** 「→ ■ 8」のように、攻撃対象と補正後のダメージを表示する。 */
+function AttackPreview({ attack }: { attack: PlayerAttack }) {
+  if (attack.targetIndex === null) return null
+  const marker = ENEMY_MARKERS[attack.targetIndex % ENEMY_MARKERS.length]
+  return (
+    <span className="attack-preview">
+      →<span style={{ color: marker.color }}>{marker.symbol}</span>
+      {attack.damage.value}
+    </span>
+  )
+}
+
+function getActionDisplay(action: EnemyAction): {
   icon: string
   value?: string | number
+  title: string
 } {
   switch (action.kind) {
     case 'damage':
-      return { icon: '⚔', value: action.value }
+      return { icon: '⚔', value: action.value, title: `Deals ${action.value} damage` }
     case 'status': {
-      const status = STATUS_REGISTRY[action.statusId]
-      return { icon: status.icon, value: action.value }
+      const { icon, name } = STATUS_REGISTRY[action.statusId]
+      return action.target === 'self'
+        ? { icon, value: `+${action.value}`, title: `Gains ${name} ${action.value}` }
+        : { icon, value: action.value, title: `Inflicts ${name} ${action.value}` }
     }
-    case 'reduce':
-      return { icon: '↓', value: `${Math.round(action.factor * 100)}%` }
+    case 'reduce': {
+      const percent = Math.round((1 - action.factor) * 100)
+      return { icon: '↓', value: `${percent}%`, title: `Takes ${percent}% less damage on this sum` }
+    }
     case 'nullify':
-      return { icon: '🚫' }
+      return { icon: '🚫', title: 'Takes no damage on this sum' }
   }
 }

@@ -5,10 +5,10 @@
 
   1. BattleScreen       — grid レイアウト
   2. Shared panel base  — .battle-panel 共通スタイル
-  3. BattleMainPanel    — アリーナ / キャラ / HP バー
-  4. DiceSumPanel       — ヘッダー / テーブル行 / ホバー・アクティブ
+  3. BattleMainPanel    — アリーナ / 敵の配置 / キャラ / HP バー / 状態異常
+  4. DiceSumPanel       — ヘッダー / テーブル行 / ホバー・アクティブ / 攻撃予測・凍結
   5. DicePanel          — ダイス / ペアリングボタン / ロールボタン
-  6. BattleLog          — ログエントリ
+  6. BattleLog          — ヘッダー / ログエントリ
   7. BattleStatus       — ステータスバー
   ─────────────────────────────────────────────────────────────
 */
@@ -87,7 +87,8 @@
   flex: 2;
   display: flex;
   flex-direction: column;
-  padding: 0.75rem;
+  gap: 0.25rem;
+  padding: 0.5rem 0.75rem 0.75rem;
   overflow: hidden;
 }
 
@@ -117,7 +118,7 @@
   overflow-y: hidden;
 }
 
-.battle-panel--log .overlay-scroll-area__viewport {
+.battle-log__entries {
   flex: 1;
   min-height: 0;
 }
@@ -195,12 +196,36 @@
   opacity: 0.4;
 }
 
+/* 状態異常の説明欄。2行分の高さを常に確保する */
 .battle-main__info {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding-top: 0.5rem;
+  flex: 0 0 auto;
+  height: 2.6em;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--moai-font-mono);
+  font-size: 0.7rem;
+  line-height: 1.3;
+  color: rgb(247 247 247 / 72%);
 }
+
+/* 敵の配置。先頭の敵をプレイヤーに最も近い右上へ置き、左、次の段の順に並べる */
+.battle-enemies {
+  flex: 1 1 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.battle-enemies--multiple {
+  flex-grow: 2;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.battle-enemies--multiple .battle-char:nth-child(odd)  { grid-column: 2; }
+.battle-enemies--multiple .battle-char:nth-child(even) { grid-column: 1; }
+.battle-enemies--multiple .battle-char:nth-child(-n + 2) { grid-row: 1; }
+.battle-enemies--multiple .battle-char:nth-child(n + 3)  { grid-row: 2; }
 
 /* Character card */
 .battle-char {
@@ -245,6 +270,54 @@
   margin-right: 0.2rem;
 }
 
+/* 敵のアイコンと名前。クリックで攻撃対象に選ぶ */
+.battle-char__target {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: min(100%, 7.5rem);
+  padding: 0.25rem 0.25rem 0.125rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.battle-char__target:disabled {
+  cursor: default;
+}
+
+.battle-char__target:hover:not(:disabled),
+.battle-char__target:focus-visible {
+  outline: none;
+  border-color: var(--moai-line);
+}
+
+.battle-char__target--selected,
+.battle-char__target--selected:hover:not(:disabled) {
+  border-color: var(--moai-accent);
+  background: rgb(0 240 255 / 10%);
+}
+
+.battle-char__target--selected:focus-visible {
+  outline: 1px solid var(--moai-line);
+}
+
+.battle-char__target-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.0625rem 0.1875rem;
+  background: var(--moai-accent);
+  color: #000;
+  font-family: var(--moai-font-mono);
+  font-size: 0.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
 /* HP / MP メーター */
 .resource-meter {
   width: min(100%, 6rem);
@@ -284,6 +357,38 @@
 
 .resource-bar__fill--mp {
   background: var(--moai-accent);
+}
+
+/* 状態異常。横に並べ、入りきらなければ折り返して全部見せる */
+.status-effects {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.125rem 0.375rem;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.status-effect {
+  display: flex;
+  align-items: center;
+  gap: 0.0625rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--moai-text);
+  font-family: var(--moai-font-mono);
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  cursor: help;
+}
+
+.status-effect:hover,
+.status-effect:focus-visible {
+  outline: 1px solid var(--moai-accent);
 }
 
 /* ─── 4. DiceSumPanel ──────────────────────────────────────── */
@@ -405,16 +510,60 @@
 /* Player damage — left-aligned, always visible */
 .dice-sum-row__player {
   flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
   padding: 0.25rem 0.5rem;
   text-align: left;
+  white-space: nowrap;
   font-family: 'IBM Plex Mono', 'Consolas', 'Courier New', monospace;
   font-size: 0.82rem;
 }
 
+.dice-sum-row__base {
+  min-width: 1.25rem;
+}
+
 /* Brighten player damage when this sum is active */
-.dice-sum-row__player--active {
+.dice-sum-row__base--active {
   color: var(--moai-accent);
   font-weight: 700;
+}
+
+/* 同じ出目を2組作ったときの印。敵の行動側にも出す */
+.dice-sum-row__times {
+  flex: 0 0 auto;
+  padding: 0 0.1875rem;
+  background: var(--moai-accent);
+  color: #000;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+/* 攻撃対象と補正後ダメージの予測 */
+.attack-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1875rem;
+  font-weight: 700;
+}
+
+/* Freeze で凍った出目。敵の行動は発動するため、自分の側だけを弱める */
+.dice-sum-row--frozen .dice-sum-row__base {
+  color: rgb(247 247 247 / 40%);
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+.dice-sum-row--frozen .dice-sum-row__player {
+  background: rgb(68 255 255 / 14%);
+  align-self: stretch;
+}
+
+.dice-sum-row__frozen {
+  color: #4ff;
+  font-size: 0.7rem;
 }
 
 /* ─── 5. DicePanel ─────────────────────────────────────────── */
@@ -627,6 +776,43 @@
 
 /* ─── 6. BattleLog ─────────────────────────────────────────── */
 
+.battle-log__header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--moai-font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  color: rgb(247 247 247 / 40%);
+}
+
+.battle-log__toggle {
+  padding: 0.125rem 0.375rem;
+  border: 1px solid rgb(255 255 255 / 40%);
+  background: #000;
+  color: rgb(247 247 247 / 72%);
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.battle-log__toggle:hover,
+.battle-log__toggle:focus-visible {
+  outline: none;
+  border-color: var(--moai-accent);
+}
+
+.battle-log__toggle--on {
+  border-color: var(--moai-accent);
+  background: var(--moai-accent);
+  color: #000;
+}
+
+.battle-log__toggle--on:focus-visible {
+  outline: 1px solid var(--moai-line);
+}
+
 .log-entry {
   font-family: 'IBM Plex Mono', 'Consolas', 'Courier New', monospace;
   font-size: 0.75rem;
@@ -639,6 +825,11 @@
 .log-entry__turn {
   color: var(--moai-accent);
   margin-right: 0.375rem;
+}
+
+/* 詳細表示でだけ出る、計算の内訳や不発の理由 */
+.log-entry--detail {
+  color: rgb(247 247 247 / 50%);
 }
 
 /* Enemy name reference (colored by marker) */
