@@ -60,11 +60,14 @@
   border: 2px solid var(--moai-line);
   background: var(--moai-cta-fill);
   color: var(--moai-cta-text);
-  font-size: 3rem;
+  font-size: 2.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  padding: var(--moai-panel-padding);
+  white-space: nowrap;
+  /* 左の「>」(4rem) を除いた範囲の中央に文字を置く。字間の余りも打ち消す */
+  padding: var(--moai-panel-padding) 1rem var(--moai-panel-padding) 5rem;
+  text-indent: 0.08em;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -89,6 +92,7 @@
   color: var(--moai-cta-edge);
   font-family: var(--moai-font-mono);
   font-size: 1.75rem;
+  text-indent: 0;
   transition:
     background-color 120ms ease,
     color 120ms ease,
