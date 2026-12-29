@@ -54,6 +54,11 @@
   left: 50%;
 }
 
+/* 枠からはみ出すほど大きい敵 */
+.char-icon__layer--big {
+  font-size: 1.3em;
+}
+
 /* Red tint — warm crimson */
 .char-icon__layer--red-tint {
   filter: sepia(1) saturate(6) hue-rotate(320deg) brightness(0.85);

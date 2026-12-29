@@ -21,6 +21,7 @@
   - `docs/style-design.md`: UI の基本方針
   - `docs/battle-design.md`: 戦闘仕様と画面構成
   - `docs/battle-decisions.md`: 戦闘仕様の選択肢とユーザーの回答を記入するシート
+  - `docs/run-design.md`: 連戦（フロア進行）の仕様と、未決定の点
   - `docs/encyclopedia-design.md`: 図鑑仕様
   - `docs/enemy-class-design.md`: 敵データと行動の設計
 - 設計資料には暫定案や未実装事項も含まれる。資料と現在の実装が食い違う場合は、黙って一方を正解とせず、依頼内容と周辺コードから意図を確認する。判断が結果を大きく変える場合はユーザーに確認する。
@@ -48,7 +49,7 @@ npm run preview
 - `src/features/<feature>/`: 画面単位のコンポーネント、補助関数、CSS をまとめる。ある機能だけで使うものは、その機能内に置く。
 - `src/components/`: 複数機能で再利用する表示コンポーネントを置く。将来使うかもしれないという理由だけで共通化しない。
 - `src/types/`: ゲームドメインの型、定数、レジストリを置く。`src/types/game.ts` は公開用の barrel export として扱う。
-- `src/data/`: 静的なゲームデータを置く。敵はフロア・カテゴリごとのファイルで定義し、`src/data/enemies/index.ts` の `ENEMY_REGISTRY` に集約する。
+- `src/data/`: 静的なゲームデータを置く。敵はフロア・カテゴリごとのファイルで定義し、`src/data/enemies/index.ts` の `ENEMY_REGISTRY` に集約する。フロアごとの敵編成は `src/data/floors.ts` で定義する。
 - CSS は対象コンポーネントの近くに置き、コンポーネントから明示的に import する。アプリ全体のリセット、フォント、viewport の規則だけを `src/index.css` と `src/App.css` に置く。
 - 静的アセットは `public/` に置く。敵やキャラクターの外見は、現在の設計どおり画像ではなく絵文字レイヤーと CSS を優先する。
 

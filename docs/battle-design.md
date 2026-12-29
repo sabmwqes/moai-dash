@@ -175,7 +175,8 @@
 - `battleDamage.ts`：ダメージ計算
 - `statusEffects.ts`：状態異常の付与・加算・残りターンの管理
 - `battleUtils.ts`：ダイス，敵行動の配置，凍る出目の抽選
-- `battleSetup.ts`：戦闘開始時の状態と敵編成．`BATTLE_LINEUP` を差し替えると別の編成を試せる
+- `battleSetup.ts`：戦闘開始時の状態
+- 敵編成と連戦の進行は `docs/run-design.md` を参照
 
 
 ## 状態（暫定）

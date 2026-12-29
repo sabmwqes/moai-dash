@@ -1,7 +1,6 @@
 import { useReducer, useCallback, useState } from 'react'
-import type { DicePairing } from '../../types/game'
+import type { BattleState, DicePairing } from '../../types/game'
 import { battleReducer } from './battleReducer'
-import { createInitialBattle } from './battleSetup'
 import { planPlayerAttacks } from './battleTurn'
 import { computeSums, resolveTargetIndex } from './battleUtils'
 
@@ -16,11 +15,14 @@ import './BattleScreen.css'
 // ─── Component ───────────────────────────────────────────────
 
 type Props = {
-  onExit: () => void
+  /** 戦闘の開始状態を作る。マウント時に1回だけ使うので、次の戦闘では key を変えて作り直す */
+  createBattle: () => BattleState
+  /** 決着後のボタンを押したとき。勝敗と残り HP などは、渡した戦闘状態から読む */
+  onFinish: (result: BattleState) => void
 }
 
-export function BattleScreen({ onExit }: Props) {
-  const [state, dispatch] = useReducer(battleReducer, undefined, () => createInitialBattle())
+export function BattleScreen({ createBattle, onFinish }: Props) {
+  const [state, dispatch] = useReducer(battleReducer, undefined, createBattle)
   const [hoveredPairing, setHoveredPairing] = useState<DicePairing | null>(null)
 
   const handleRoll = useCallback(() => dispatch({ type: 'roll_dice' }), [])
@@ -81,7 +83,7 @@ export function BattleScreen({ onExit }: Props) {
           onRoll={handleRoll}
           onSelectPairing={handleSelectPairing}
           onConfirm={handleConfirm}
-          onExit={onExit}
+          onExit={() => onFinish(state)}
           onHoverPairing={setHoveredPairing}
         />
         <div className="battle-screen__right-bottom">

@@ -50,4 +50,31 @@ export const FLOOR1_ENEMIES = {
     rarity: 'C',
     kind: 'normal',
   },
+  // Big Moai - larger moai. Floor 1 boss（能力値は仮）
+  // 広く浅く攻撃するターンと、威力の高い両端の出目を守って重い一撃を狙うターンを繰り返す
+  big_moai: {
+    name: 'Big Moai',
+    description: 'A moai too big for its own island.',
+    icon: {
+      layers: [{ char: '🗿', className: 'char-icon__layer--big' }],
+    },
+    hp: 60,
+    actions: [
+      [
+        { actions: [{ kind: 'damage', value: 5 }] },
+        { actions: [{ kind: 'damage', value: 5 }] },
+        { actions: [{ kind: 'damage', value: 5 }] },
+        { actions: [{ kind: 'damage', value: 5 }] },
+      ],
+      [
+        { actions: [{ kind: 'damage', value: 12 }], weights: { 2: 0, 3: 0, 7: 0, 8: 0 } },
+        { actions: [{ kind: 'reduce', factor: 0.5 }], weights: { 4: 0, 5: 0, 6: 0 } },
+        { actions: [{ kind: 'reduce', factor: 0.5 }], weights: { 4: 0, 5: 0, 6: 0 } },
+      ],
+    ],
+    exp: 50,
+    gold: 30,
+    rarity: 'B',
+    kind: 'boss',
+  },
 } satisfies Record<string, EnemyData>
