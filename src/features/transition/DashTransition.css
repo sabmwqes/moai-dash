@@ -3,12 +3,19 @@
   - ボタンの「>」と同じ形の帯が、左から右へ一直線に画面を横切る。
   - 形はすべて clip-path の「>」型の6点でつくる。
     左上 → 右上 → 右の先端 → 右下 → 左下 → 左のくぼみ
+  - 流れ（ms）
+       0- 380  帯がボタンから右へ走り、上下に開いて画面を覆う
+     390- 730  黒い帯が横切り、通ったところに「MOAI BATTLE」が現れる
+     390- 930  2つの語が左右から寄ってきて、両端がそろう
+     930-1560  画面を差し替え、帯が右へ抜ける
 */
 .dash {
   /* 「>」の先端の深さ。画面の高さに比例させ、どの画面比でも角度を変えない */
   --dash-tip: 24dvh;
   /* ボタンの「>」が入った左端の枠の幅（枠線を含む） */
   --dash-mark: calc(4rem + 2px);
+  /* 文字を見せる黒い帯の太さ */
+  --dash-sweep: 24vw;
   --dash-middle: calc((var(--dash-top) + var(--dash-bottom)) / 2);
 
   position: fixed;
@@ -23,6 +30,7 @@
 }
 
 .dash__slab,
+.dash__title,
 .dash__line {
   position: absolute;
   inset: 0;
@@ -32,14 +40,14 @@
 
 .dash__slab {
   background: var(--moai-accent);
-  animation: dash-cover 400ms both;
+  animation: dash-cover 380ms both;
 }
 
 .dash--leaving .dash__slab {
   animation: dash-leave 480ms cubic-bezier(0.3, 0.5, 0.2, 1) 40ms both;
 }
 
-/* ボタンの高さのまま右端まで走り、そこから上下に開いて画面を覆う */
+/* ボタンの高さのまま右端まで走り、そこから上下に開いて画面を覆う。左端は最後まで平らに保つ */
 @keyframes dash-cover {
   from {
     clip-path: polygon(
@@ -56,9 +64,9 @@
   52% {
     clip-path: polygon(
       var(--dash-left) var(--dash-top),
-      calc(100% - 2rem) var(--dash-top),
-      calc(100% + 2rem) var(--dash-middle),
-      calc(100% - 2rem) var(--dash-bottom),
+      100% var(--dash-top),
+      calc(100% + 4rem) var(--dash-middle),
+      100% var(--dash-bottom),
       var(--dash-left) var(--dash-bottom),
       var(--dash-left) var(--dash-middle)
     );
@@ -67,11 +75,11 @@
 
   to {
     clip-path: polygon(
-      calc(0% - var(--dash-tip)) 0%,
+      0% 0%,
       100% 0%,
-      calc(100% + var(--dash-tip)) 50%,
+      calc(100% + 4rem) 50%,
       100% 100%,
-      calc(0% - var(--dash-tip)) 100%,
+      0% 100%,
       0% 50%
     );
   }
@@ -102,7 +110,96 @@
   }
 }
 
-/* ─── 本体の前後を走る細い帯 ───────────────────────────────── */
+/* ─── 文字 ─────────────────────────────────────────────────── */
+
+.dash__title {
+  display: grid;
+  align-content: center;
+  /* 左右の端を、画面のパネルの外枠にそろえる */
+  padding: 0 1.25rem;
+  animation: dash-title-show 340ms cubic-bezier(0.4, 0.2, 0.3, 1) 390ms both;
+}
+
+/* 横に長い画面では高さからはみ出さない幅に抑える */
+.dash__lockup {
+  container-type: inline-size;
+  width: min(100%, 185dvh);
+}
+
+/*
+  2つの語の両端をぴったりそろえる。
+  文字サイズは「全体の幅 ÷ 字面の幅」、左のマイナス余白は M と B の左に付く余白の分。
+  どちらも Orbitron 800 の実測値なので、語や書体を変えるときは測り直す。
+*/
+.dash__word {
+  display: block;
+  font-family: var(--moai-font-display);
+  font-weight: 800;
+  line-height: 0.76;
+  color: var(--moai-bg);
+  white-space: nowrap;
+  /* 速く寄って、そろう直前だけゆっくりになる */
+  animation: dash-word 540ms cubic-bezier(0.1, 0.85, 0.2, 1) 390ms both;
+}
+
+.dash__word--moai {
+  --dash-from: -14cqw;
+
+  margin-left: -0.056em;
+  font-size: calc(100cqw / 2.715);
+}
+
+.dash__word--battle {
+  --dash-from: 14cqw;
+
+  margin: 2.5cqw 0 0 -0.059em;
+  font-size: calc(100cqw / 4.628);
+}
+
+.dash__caption {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 2.5cqw 0 0 -0.08em;
+  font-family: var(--moai-font-mono);
+  font-size: min(1.1rem, 2.6cqw);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  color: var(--moai-bg);
+}
+
+/* 黒い帯の先端と同じ動きで、左から文字を見せる。境目に細い線が出ないよう 2px だけ内側で切る */
+@keyframes dash-title-show {
+  from {
+    clip-path: polygon(
+      0% 0%,
+      calc(0% - var(--dash-tip) - 2px) 0%,
+      -2px 50%,
+      calc(0% - var(--dash-tip) - 2px) 100%,
+      0% 100%,
+      0% 50%
+    );
+  }
+
+  to {
+    clip-path: polygon(
+      0% 0%,
+      calc(100% + var(--dash-sweep) - 2px) 0%,
+      calc(100% + var(--dash-sweep) + var(--dash-tip) - 2px) 50%,
+      calc(100% + var(--dash-sweep) - 2px) 100%,
+      0% 100%,
+      0% 50%
+    );
+  }
+}
+
+@keyframes dash-word {
+  from {
+    transform: translateX(var(--dash-from));
+  }
+}
+
+/* ─── 帯の上と後ろを走る線 ─────────────────────────────────── */
 
 .dash__line {
   --dash-line: 0.75rem;
@@ -110,10 +207,25 @@
   visibility: hidden;
 }
 
+/*
+  本体の上を走る黒い線。本体と同じ色の difference で重ねると、
+  水色の上では黒に、黒い文字の上では水色になり、通った文字だけが反転する。
+*/
+.dash__line--sweep,
+.dash__line--ink {
+  background: var(--moai-accent);
+  mix-blend-mode: difference;
+}
+
+.dash__line--sweep {
+  --dash-line: var(--dash-sweep);
+
+  visibility: visible;
+  animation: dash-line 340ms cubic-bezier(0.4, 0.2, 0.3, 1) 390ms both;
+}
+
 .dash__line--ink {
   --dash-line: 3rem;
-
-  background: var(--moai-bg);
 }
 
 .dash__line--near {
@@ -129,6 +241,11 @@
 .dash--leaving .dash__line {
   visibility: visible;
   animation: dash-line 480ms cubic-bezier(0.3, 0.5, 0.2, 1) both;
+}
+
+.dash--leaving .dash__line--sweep {
+  visibility: hidden;
+  animation: none;
 }
 
 .dash--leaving .dash__line--near {
