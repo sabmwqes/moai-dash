@@ -4,7 +4,8 @@ import { utilityMenuItems } from './homeMenuData'
 import './HomeScreen.css'
 
 type HomeScreenProps = {
-  onStartGame: () => void
+  /** 切り替えの起点にするため、押したボタンの位置を渡す */
+  onStartGame: (origin: DOMRect) => void
   onOpenEncyclopedia: () => void
 }
 
@@ -13,7 +14,11 @@ export function HomeScreen({ onStartGame, onOpenEncyclopedia }: HomeScreenProps)
     <main className="home-screen" aria-label="MOAI DASH home screen">
       <section className="home-screen__section--left">
         <HomeTitle />
-        <button type="button" className="home-screen__left-button-section" onClick={onStartGame}>
+        <button
+          type="button"
+          className="home-screen__left-button-section"
+          onClick={(event) => onStartGame(event.currentTarget.getBoundingClientRect())}
+        >
           START GAME (WIP)
         </button>
       </section>
