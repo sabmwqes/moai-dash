@@ -15,7 +15,11 @@ describe('パネルの大きさと中身', () => {
     expect(fitPanel('log', { width: roomy!.width * 1.5 + 1, height: roomy!.height * 1.5 + 3 }).scale).toBe(1.5)
   })
 
-  it('最小の大きさでも、決めた下限より縮まない', () => {
-    for (const id of PANEL_IDS) expect(fitPanel(id, getMinPanelSize(id)).scale).toBe(0.85)
+  it('最小の大きさなら下限の拡大率になり、それより小さいと中身が入るまで縮む', () => {
+    for (const id of PANEL_IDS) {
+      const { width, height } = getMinPanelSize(id)
+      expect(fitPanel(id, { width: width + 0.01, height: height + 0.01 }).scale).toBe(0.85)
+      expect(fitPanel(id, { width: width * 0.7, height }).scale).toBeLessThan(0.7)
+    }
   })
 })

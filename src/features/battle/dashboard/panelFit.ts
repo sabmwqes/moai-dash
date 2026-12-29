@@ -42,5 +42,6 @@ function getScale(size: Size, content: Size): number {
 }
 
 function snapScale(scale: number): number {
-  return SCALE_STEPS.findLast((step) => step <= scale) ?? MIN_SCALE
+  // 画面が小さすぎて下限を割るときは、文字が切れないことを優先し、入る大きさまで縮める
+  return SCALE_STEPS.findLast((step) => step <= scale) ?? Math.max(0.1, scale)
 }

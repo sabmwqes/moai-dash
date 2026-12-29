@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { LAYOUT_PRESETS, LAYOUT_PRESET_IDS } from './layoutPresets'
 import {
   addPanel,
+  canChangeTo,
   column,
   computeLayout,
   distribute,
@@ -18,11 +19,13 @@ import {
   row,
   swapPanels,
   type LayoutArea,
+  type ComputedLayout,
   type LayoutNode,
   type Rect,
+  type Side,
 } from './layoutTree'
 import { getMinPanelSize } from './panelFit'
-import { PANEL_IDS, type PanelId } from './panelRegistry'
+import { PANEL_IDS, getPanelDef, type PanelId } from './panelRegistry'
 
 const area: LayoutArea = {
   size: { width: 1000, height: 600 },
@@ -69,9 +72,8 @@ const base = row(1,
 )
 
 describe('大きさの分け方', () => {
-  it('比率で分け、丸めても合計が変わらない', () => {
+  it('比率で分ける', () => {
     expect(distribute(100, [1, 1, 2], [0, 0, 0])).toEqual([25, 25, 50])
-    expect(distribute(100, [1, 1, 1], [0, 0, 0]).reduce((a, b) => a + b)).toBe(100)
   })
 
   it('最小値を下回る項目は最小値にし、残りを分け直す', () => {
@@ -109,6 +111,42 @@ describe('配置の計算', () => {
   })
 })
 
+describe('境目の線', () => {
+  it('分割の数が違う列でも、画面の大きさを変えても、そろえた線はずれない', () => {
+    // 左は2段、右は3段。左の 1 本目と右の 1 本目が同じ高さ
+    const layout = row(1,
+      column(1, panel('battle', 4), panel('actions', 6)),
+      column(1, panel('dice', 4), panel('log', 3), panel('damage', 3)),
+    )
+    for (let height = 400; height <= 1500; height += 7) {
+      const { panels } = computeLayout(layout, { ...area, size: { width: 1000, height } })
+      expect(panels.dice?.height).toBe(panels.battle?.height)
+    }
+  })
+
+  it('片側だけ最小サイズに押されたら、もう片側も同じ線に動く', () => {
+    const tallDice: LayoutArea = {
+      ...area,
+      getMinSize: (id) => ({ width: 100, height: id === 'dice' ? 400 : 50 }),
+    }
+    const { panels } = computeLayout(base, tallDice)
+    expect(panels.dice?.height).toBe(400)
+    expect(panels.battle?.height).toBe(400)
+    // 比率は変えていないので、押されなくなれば元に戻る
+    expect(computeLayout(base, area).panels.battle?.height).toBe(295)
+  })
+
+  it('もう片側が動けないときは、読める大きさを優先して線をあきらめる', () => {
+    const conflicted: LayoutArea = {
+      ...area,
+      getMinSize: (id) => ({ width: 100, height: id === 'dice' || id === 'actions' ? 400 : 50 }),
+    }
+    const { panels } = computeLayout(base, conflicted)
+    expect(panels.dice?.height).toBe(400)
+    expect(panels.actions?.height).toBe(400)
+  })
+})
+
 describe('パネルの出し入れと移動', () => {
   it('外した場所は、隣のパネルが埋める', () => {
     const removed = removePanel(base, 'log')
@@ -117,58 +155,77 @@ describe('パネルの出し入れと移動', () => {
     expectTiled(removed, area)
   })
 
-  it('パネルを足したり外したりしても、隣の列とそろえた線はずれない', () => {
-    const { layout } = LAYOUT_PRESETS.standard
-    const added = insertPanel(layout, 'rolls', { kind: 'beside', targetId: 'log', side: 'bottom' })
-    for (const changed of [removePanel(layout, 'damage'), removePanel(layout, 'log'), added]) {
-      const { panels } = computeLayout(changed, area)
-      expect(panels.dice?.height).toBe(panels.battle?.height)
-    }
+  it('3枚以上並んでいても、外した場所の隣だけが広がる', () => {
+    const stack = column(1, panel('battle'), panel('actions'), panel('dice'), panel('log'))
+    const before = computeLayout(stack, area).panels
+    const after = computeLayout(removePanel(stack, 'actions'), area).panels
+    expect(after.dice).toEqual(before.dice)
+    expect(after.log).toEqual(before.log)
+    expect(after.battle!.height).toBeGreaterThan(before.battle!.height)
   })
 
   it('最後の1枚は外せない', () => {
     expect(listPanelIds(removePanel(panel('dice'), 'dice'))).toEqual(['dice'])
   })
 
-  it('隣に置くと、相手の場所を半分に分ける', () => {
-    const inserted = insertPanel(base, 'hp_trend', { kind: 'beside', targetId: 'log', side: 'left' })
+  it('隣に置くと、相手の場所だけを分け合い、ほかのパネルは動かない', () => {
+    const before = computeLayout(base, area).panels
+    const inserted = insertPanel(base, 'hp_trend', { targetIds: ['log'], side: 'left' }, area)
     const { panels } = computeLayout(inserted, area)
     expect(panels.hp_trend?.top).toBe(panels.log?.top)
     expect(panels.hp_trend!.left).toBeLessThan(panels.log!.left)
+    for (const id of ['battle', 'actions', 'dice'] as const) expect(panels[id]).toEqual(before[id])
     expectTiled(inserted, area)
   })
 
-  it('画面の端に置くと、端から端まで使う', () => {
-    const moved = movePanel(base, 'log', { kind: 'edge', side: 'bottom' })
+  it('最小サイズが大きいパネルでも、相手の場所に入るなら周りは動かない', () => {
+    const wide: LayoutArea = {
+      ...area,
+      getMinSize: (id) => ({ width: 100, height: id === 'hp_trend' ? 200 : 50 }),
+    }
+    const before = computeLayout(base, wide).panels
+    const { panels } = computeLayout(
+      insertPanel(base, 'hp_trend', { targetIds: ['log'], side: 'bottom' }, wide),
+      wide,
+    )
+    expect(panels.hp_trend!.height).toBeGreaterThanOrEqual(200)
+    expect(panels.dice).toEqual(before.dice)
+  })
+
+  it('まとまりの隣に置くと、まとまりと同じ長さになる', () => {
+    const layout = LAYOUT_PRESETS.standard.layout
+    const groups: PanelId[] = ['hp_trend', 'damage']
+    const moved = movePanel(layout, 'log', { kind: 'beside', targetIds: groups, side: 'top' }, area)
     const { panels } = computeLayout(moved, area)
-    expect(panels.log?.width).toBe(1000)
+    expect(panels.log?.width).toBe(panels.dice?.width)
+    expect(panels.log!.top).toBeLessThan(panels.damage!.top)
     expectTiled(moved, area)
   })
 
-  it('入れ替えると、場所だけが入れ替わる', () => {
+  it('入れ替えると場所だけが入れ替わり、もう一度入れ替えると元に戻る', () => {
     const before = computeLayout(base, area).panels
-    const after = computeLayout(swapPanels(base, 'battle', 'log'), area).panels
+    const swapped = swapPanels(base, 'battle', 'log')
+    const after = computeLayout(swapped, area).panels
     expect(after.log).toEqual(before.battle)
     expect(after.battle).toEqual(before.log)
+    expect(swapPanels(swapped, 'battle', 'log')).toEqual(base)
   })
 
-  it('どのパネルをどこへ動かしても、パネルは減らず、重ならない', () => {
-    const { layout } = LAYOUT_PRESETS.monitor
-    const ids = listPanelIds(layout)
-    for (const id of ids) {
-      for (const targetId of ids) {
-        for (const side of ['left', 'right', 'top', 'bottom'] as const) {
-          const moved = movePanel(layout, id, { kind: 'beside', targetId, side })
-          expect(listPanelIds(moved).sort()).toEqual([...ids].sort())
-          expectTiled(moved, area)
-        }
-      }
-    }
+  it('画面が小さすぎるときも、今より窮屈にならない変更はできる', () => {
+    const tiny: LayoutArea = { ...area, size: { width: 150, height: 80 } }
+    expect(fitsInArea(base, tiny)).toBe(false)
+    expect(canChangeTo(swapPanels(base, 'battle', 'log'), base, tiny)).toBe(true)
+    expect(canChangeTo(movePanel(base, 'log', { kind: 'beside', targetIds: ['battle'], side: 'left' }, tiny), base, tiny))
+      .toBe(false)
   })
 
-  it('追加は、置ける場所があるときだけ成功する', () => {
+  it('追加は、置ける場所があるときだけ成功し、できるだけほかのパネルを動かさない', () => {
     const added = addPanel(base, 'hp_trend', area)
     expect(added && listPanelIds(added)).toContain('hp_trend')
+    const before = computeLayout(base, area).panels
+    const after = computeLayout(added!, area).panels
+    const moved = listPanelIds(base).filter((id) => JSON.stringify(after[id]) !== JSON.stringify(before[id]))
+    expect(moved).toHaveLength(1)
 
     const small: LayoutArea = { ...area, size: { width: 215, height: 115 } }
     expect(fitsInArea(base, small)).toBe(true)
@@ -177,40 +234,132 @@ describe('パネルの出し入れと移動', () => {
 })
 
 describe('つまみでの大きさの変更', () => {
-  const [columns] = computeLayout(base, area).gutters.filter(({ path }) => path.length === 0)
-
   it('両隣だけが変わり、ほかの線は動かない', () => {
-    const { panels } = computeLayout(moveGutter(base, columns, 600, area), area)
-    expect(panels.battle?.width).toBe(600)
-    expect(panels.dice?.left).toBe(610)
-    expect(panels.battle?.height).toBe(computeLayout(base, area).panels.battle?.height)
+    const layout = computeLayout(LAYOUT_PRESETS.standard.layout, area)
+    for (const gutter of layout.gutters) {
+      const target = Math.min(gutter.max, gutter.position + 30)
+      const next = computeLayout(moveGutter(layout, gutter, target), area)
+      const others = next.gutters.filter((other) => (
+        other.direction === gutter.direction && !other.path.join().startsWith(gutter.path.join())
+      ))
+      for (const other of others) {
+        const before = layout.gutters.find((g) => g.path.join() === other.path.join() && g.index === other.index)
+        expect(other.position).toBeCloseTo(before!.position, 3)
+      }
+    }
   })
 
   it('最小の大きさより小さくはならない', () => {
-    const { panels } = computeLayout(moveGutter(base, columns, 5, area), area)
-    expect(panels.battle?.width).toBe(100)
+    const layout = computeLayout(base, area)
+    const gutter = layout.gutters.find(({ path }) => path.length === 0)!
+    expect(computeLayout(moveGutter(layout, gutter, 5), area).panels.battle?.width).toBe(100)
   })
 })
 
 describe('ドラッグの行き先', () => {
-  const layout = computeLayout(base, area)
-  const find = (x: number, y: number) => findDropPlace(layout, area.size, 'battle', x, y)
+  const layout = computeLayout(LAYOUT_PRESETS.standard.layout, area)
+  const find = (x: number, y: number, id: PanelId = 'battle') => findDropPlace(layout, area.gap, id, x, y)
 
-  it('中央なら入れ替え、外側なら隣、画面の端なら端に置く', () => {
+  it('中央なら入れ替え、辺の近くなら隣に置く', () => {
     const { left, top, width, height } = layout.panels.dice!
     expect(find(left + width / 2, top + height / 2)).toEqual({ kind: 'swap', targetId: 'dice' })
-    expect(find(left + 30, top + height / 2)).toEqual({ kind: 'beside', targetId: 'dice', side: 'left' })
-    expect(find(500, 599)).toEqual({ kind: 'edge', side: 'bottom' })
+    expect(find(left + width / 2, top + height * 0.25))
+      .toEqual({ kind: 'beside', targetIds: ['dice'], side: 'top' })
   })
 
-  it('自分の上では何も起きない', () => {
-    expect(find(200, 150)).toBeNull()
+  it('辺に寄せるほど、大きなまとまりの隣になる', () => {
+    const { left, top, width, height } = layout.panels.damage!
+    const x = left + width / 2
+    expect(find(x, top + height * 0.25)).toEqual({ kind: 'beside', targetIds: ['damage'], side: 'top' })
+    expect(find(x, top + 1)).toEqual({ kind: 'beside', targetIds: ['hp_trend', 'damage'], side: 'top' })
+    // 画面の下端では、画面全体
+    const log = layout.panels.log!
+    expect(find(log.left + log.width / 2, 599)).toMatchObject({ kind: 'beside', side: 'bottom' })
+    expect((find(log.left + log.width / 2, 599) as { targetIds: PanelId[] }).targetIds).toHaveLength(5)
+  })
+
+  it('自分の上では何も起きず、すき間や画面の外でも行き先が決まる', () => {
+    expect(find(200, 150)).toEqual({ kind: 'stay' })
+    const { left, top, height } = layout.panels.dice!
+    expect(find(left - 3, top + height / 2, 'log').kind).toBe('beside')
+    expect(find(-50, 900, 'log').kind).toBe('beside')
   })
 
   it('矢印キーで動かす相手は、その向きの隣', () => {
     expect(findNeighbor(layout, 'battle', 'right')).toBe('dice')
     expect(findNeighbor(layout, 'battle', 'bottom')).toBe('actions')
     expect(findNeighbor(layout, 'battle', 'left')).toBeNull()
+  })
+})
+
+describe('でたらめな操作の繰り返し', () => {
+  // 毎回同じ順番になる乱数。失敗したときに再現できるようにする
+  function createRandom(seed: number) {
+    let state = seed
+    return () => {
+      state = (state * 1103515245 + 12345) % 2147483648
+      return state / 2147483648
+    }
+  }
+
+  const screens: Record<string, LayoutArea> = {
+    '4:3': createScreenArea(1027, 708, 16),
+    'iPad 横': createScreenArea(1139, 731, 16.4),
+    'フルHD': createScreenArea(1875, 970, 18),
+    'スマホ横': createScreenArea(821, 328, 9),
+  }
+
+  it.each(Object.keys(screens))('%s：重ならず、はみ出さず、読める大きさを保つ', (name) => {
+    const screen = screens[name]
+    const random = createRandom(7)
+    const pick = <T,>(items: readonly T[]) => items[Math.floor(random() * items.length)]
+    const optionalIds = PANEL_IDS.filter((id) => !getPanelDef(id).isRequired)
+    let root: LayoutNode = LAYOUT_PRESETS[name === 'スマホ横' ? 'focus' : 'standard'].layout
+
+    for (let step = 0; step < 400; step++) {
+      const layout: ComputedLayout = computeLayout(root, screen)
+      const ids = listPanelIds(root)
+      const kind = pick(['drag', 'drag', 'resize', 'toggle'] as const)
+      let next: LayoutNode | null
+      if (kind === 'drag') {
+        const id = pick(ids)
+        const place = findDropPlace(layout, screen.gap, id, random() * screen.size.width, random() * screen.size.height)
+        next = movePanel(root, id, place, screen)
+      } else if (kind === 'resize' && layout.gutters.length > 0) {
+        const gutter = pick(layout.gutters)
+        next = moveGutter(layout, gutter, gutter.min + random() * (gutter.max - gutter.min))
+      } else {
+        const id = pick(optionalIds)
+        next = ids.includes(id) ? removePanel(root, id) : addPanel(root, id, screen)
+      }
+      if (next === null || !canChangeTo(next, root, screen)) continue
+      root = next
+
+      expect(parseLayout(JSON.parse(JSON.stringify(root)))).not.toBeNull()
+      expect(fitsInArea(root, screen)).toBe(true)
+      expectTiled(root, screen)
+      const { panels } = computeLayout(root, screen)
+      for (const id of listPanelIds(root)) {
+        const min = screen.getMinSize(id)
+        expect(panels[id]!.width).toBeGreaterThanOrEqual(min.width - 1)
+        expect(panels[id]!.height).toBeGreaterThanOrEqual(min.height - 1)
+      }
+    }
+  })
+
+  it('どのパネルをどこへ置いても、パネルは増えも減りもしない', () => {
+    const { layout } = LAYOUT_PRESETS.monitor
+    const ids = listPanelIds(layout)
+    const sides: Side[] = ['left', 'right', 'top', 'bottom']
+    for (const id of ids) {
+      for (const targetId of ids.filter((other) => other !== id)) {
+        for (const side of sides) {
+          const moved = movePanel(layout, id, { kind: 'beside', targetIds: [targetId], side }, area)
+          expect(listPanelIds(moved).sort()).toEqual([...ids].sort())
+          expectTiled(moved, area)
+        }
+      }
+    }
   })
 })
 

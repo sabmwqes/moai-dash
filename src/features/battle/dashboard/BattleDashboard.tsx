@@ -12,16 +12,16 @@ import { DashboardPanel } from './DashboardPanel'
 import { loadLayout, saveLayout } from './layoutStorage'
 import {
   addPanel,
+  canChangeTo,
   computeLayout,
   findDropPlace,
   findNeighbor,
-  fitsInArea,
+  findSnapLine,
   listPanelIds,
   moveGutter,
   movePanel,
   removePanel,
   swapPanels,
-  type ComputedLayout,
   type Gutter,
   type LayoutNode,
   type Rect,
@@ -50,6 +50,9 @@ type PanelDrag = { id: PanelId; x: number; y: number; next: LayoutNode | null }
 /** ドラッグ中のつまみ。guide は、ほかのパネルの端と線がそろった位置 */
 type GutterDrag = { key: string; offset: number; guide: number | null }
 
+/** 外したパネルと、その前後の配置 */
+type Removal = { id: PanelId; before: LayoutNode; after: LayoutNode }
+
 /** この距離（rem）まで近づいたら、ほかのパネルの端に吸い付かせる */
 const SNAP_DISTANCE = 0.75
 /** 矢印キー1回で動く距離（rem） */
@@ -71,11 +74,12 @@ export function BattleDashboard({ panels, status }: Props) {
   const [isEditing, setIsEditing] = useState(false)
   const [panelDrag, setPanelDrag] = useState<PanelDrag | null>(null)
   const [gutterDrag, setGutterDrag] = useState<GutterDrag | null>(null)
+  const [removals, setRemovals] = useState<Removal[]>([])
   const gridRef = useRef<HTMLDivElement>(null)
   const area = useLayoutArea(gridRef)
 
   const computed = useMemo(
-    () => (area ? computeLayout(layout, area) : { panels: {}, gutters: [] }),
+    () => (area ? computeLayout(layout, area) : { panels: {}, gutters: [], root: layout }),
     [layout, area],
   )
 
@@ -94,13 +98,12 @@ export function BattleDashboard({ panels, status }: Props) {
   const dragPanel = (id: PanelId, event: PointerEvent) => {
     if (!area) return
     const { x, y } = getPoint(event)
-    const place = findDropPlace(computed, area.size, id, x, y)
-    const next = place && movePanel(layout, id, place)
-    setPanelDrag({ id, x, y, next: next && fitsInArea(next, area) ? next : null })
+    const next = movePanel(layout, id, findDropPlace(computed, area.gap, id, x, y), area)
+    setPanelDrag({ id, x, y, next: canChangeTo(next, layout, area) ? next : null })
   }
 
   const dropPanel = () => {
-    if (panelDrag?.next) changeLayout(panelDrag.next)
+    if (panelDrag?.next && panelDrag.next !== layout) changeLayout(panelDrag.next)
     setPanelDrag(null)
   }
 
@@ -110,15 +113,16 @@ export function BattleDashboard({ panels, status }: Props) {
       event.preventDefault()
       const neighborId = findNeighbor(computed, id, side)
       const next = neighborId && swapPanels(layout, id, neighborId)
-      if (next && area && fitsInArea(next, area)) changeLayout(next)
+      if (next && area && canChangeTo(next, layout, area)) changeLayout(next)
     }
-    if (event.key === 'Delete' && !getPanelDef(id).isRequired) changeLayout(removePanel(layout, id))
+    if (event.key === 'Delete' && !getPanelDef(id).isRequired) togglePanel(id)
   }
 
   // ─── 大きさの変更 ───
 
   const resize = (gutter: Gutter, position: number) => {
-    if (area) changeLayout(moveGutter(layout, gutter, position, area))
+    // 表示どおりの大きさから動かし、触っていない境目を動かさない
+    changeLayout(moveGutter(computed, gutter, position))
   }
 
   const dragGutter = (gutter: Gutter, event: PointerEvent) => {
@@ -142,13 +146,29 @@ export function BattleDashboard({ panels, status }: Props) {
     resize(gutter, gutter.position + sign * KEY_STEP * area.rem)
   }
 
+  // ─── パネルの出し入れ ───
+
+  /** 外した直後に付け直すなら、元の場所に戻す。それ以外は、置き場所を自動で決める。 */
+  const getLayoutWith = (id: PanelId): LayoutNode | null => {
+    if (!area) return null
+    const last = removals.at(-1)
+    const canRestore = last?.id === id && last.after === layout && canChangeTo(last.before, layout, area)
+    return canRestore ? last.before : addPanel(layout, id, area)
+  }
+
   const togglePanel = (id: PanelId) => {
     if (listPanelIds(layout).includes(id)) {
-      changeLayout(removePanel(layout, id))
+      const after = removePanel(layout, id)
+      changeLayout(after)
+      // 続けて外している間だけ覚えておく。ほかの操作をはさんだら、元の場所には意味がなくなる
+      const history = removals.at(-1)?.after === layout ? removals : []
+      setRemovals([...history, { id, before: layout, after }])
       return
     }
-    const next = area && addPanel(layout, id, area)
-    if (next) changeLayout(next)
+    const next = getLayoutWith(id)
+    if (next === null) return
+    changeLayout(next)
+    setRemovals(next === removals.at(-1)?.before ? removals.slice(0, -1) : [])
   }
 
   const dropPreview = panelDrag?.next && area
@@ -161,7 +181,7 @@ export function BattleDashboard({ panels, status }: Props) {
         isEditing={isEditing}
         status={status}
         layout={layout}
-        canAdd={(id) => area !== null && addPanel(layout, id, area) !== null}
+        canAdd={(id) => getLayoutWith(id) !== null}
         onTogglePanel={togglePanel}
         onSelectPreset={changeLayout}
         onToggleEditing={() => setIsEditing(!isEditing)}
@@ -201,7 +221,7 @@ export function BattleDashboard({ panels, status }: Props) {
         })}
 
         {isEditing && computed.gutters.map((gutter) => {
-          const key = [...gutter.path, gutter.index].join('-')
+          const key = getGutterKey(gutter)
           return (
             <div
               className={`dash-gutter dash-gutter--${gutter.direction}${gutterDrag?.key === key ? ' dash-gutter--active' : ''}`}
@@ -229,9 +249,7 @@ export function BattleDashboard({ panels, status }: Props) {
         })}
 
         {gutterDrag && gutterDrag.guide !== null && area && (
-          <SnapGuide gutter={computed.gutters.find((gutter) => (
-            [...gutter.path, gutter.index].join('-') === gutterDrag.key
-          ))} />
+          <SnapGuide gutter={computed.gutters.find((gutter) => getGutterKey(gutter) === gutterDrag.key)} />
         )}
         {dropPreview && <div className="dash-drop-preview" style={toStyle(dropPreview)} />}
         {panelDrag && (
@@ -239,7 +257,7 @@ export function BattleDashboard({ panels, status }: Props) {
             className={`dash-drag-label${panelDrag.next ? '' : ' dash-drag-label--blocked'}`}
             style={{ left: panelDrag.x, top: panelDrag.y }}
           >
-            {getPanelDef(panelDrag.id).title}
+            {getPanelDef(panelDrag.id).title}{panelDrag.next ? '' : ' — NO SPACE'}
           </div>
         )}
       </div>
@@ -261,32 +279,8 @@ function SnapGuide({ gutter }: { gutter: Gutter | undefined }) {
   )
 }
 
-/** 近くにある、同じ向きのほかのつまみの位置。そろえると、パネルをまたいで線が通る。 */
-function findSnapLine(
-  layout: ComputedLayout,
-  gutter: Gutter,
-  position: number,
-  distance: number,
-): number | null {
-  const lines = layout.gutters
-    .filter((other) => other.direction === gutter.direction && !isSameGutter(other, gutter))
-    // 自分を動かすと一緒に動いてしまう、内側のつまみは除く
-    .filter((other) => !isInside(other.path, gutter.path))
-    .map((other) => other.position)
-    .filter((line) => line >= gutter.min && line <= gutter.max)
-    .filter((line) => Math.abs(line - position) <= distance)
-  if (lines.length === 0) return null
-  return lines.reduce((best, line) => (
-    Math.abs(line - position) < Math.abs(best - position) ? line : best
-  ))
-}
-
-function isSameGutter(a: Gutter, b: Gutter): boolean {
-  return a.index === b.index && a.path.join() === b.path.join()
-}
-
-function isInside(path: number[], parentPath: number[]): boolean {
-  return path.length > parentPath.length && parentPath.every((step, i) => path[i] === step)
+function getGutterKey({ path, index }: Gutter): string {
+  return [...path, index].join('-')
 }
 
 /**
