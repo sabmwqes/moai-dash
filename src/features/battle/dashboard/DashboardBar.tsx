@@ -3,6 +3,7 @@ import { DashIcon, LayoutIcon } from './DashIcon'
 import { LAYOUT_PRESETS, LAYOUT_PRESET_IDS } from './layoutPresets'
 import { listPanelIds, type LayoutNode } from './layoutTree'
 import { PANEL_IDS, getPanelDef, type PanelId } from './panelRegistry'
+import { getToggleId } from './toggleId'
 
 type Props = {
   isEditing: boolean
@@ -40,6 +41,7 @@ export function DashboardBar({
                 <button
                   type="button"
                   className={`dash-bar__button${isVisible ? ' dash-bar__button--on' : ''}`}
+                  id={getToggleId(id)}
                   aria-label={title}
                   aria-pressed={isVisible}
                   disabled={isDisabled}

@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { DashboardBar } from './DashboardBar'
+import { getToggleId } from './toggleId'
 import { DashboardPanel } from './DashboardPanel'
 import { loadLayout, saveLayout } from './layoutStorage'
 import {
@@ -17,6 +18,7 @@ import {
   findDropPlace,
   findNeighbor,
   findSnapLine,
+  getGutterSides,
   listPanelIds,
   moveGutter,
   movePanel,
@@ -86,6 +88,15 @@ export function BattleDashboard({ panels, status }: Props) {
   const changeLayout = (next: LayoutNode) => {
     setLayout(next)
     saveLayout(next)
+    // ドラッグ中に別の操作で配置が変わったら、古い配置から求めた置き場所は使わない
+    setPanelDrag(null)
+  }
+
+  const toggleEditing = () => {
+    // つかんだまま終えると、離したことを受け取れない
+    setPanelDrag(null)
+    setGutterDrag(null)
+    setIsEditing(!isEditing)
   }
 
   const getPoint = (event: PointerEvent) => {
@@ -115,7 +126,7 @@ export function BattleDashboard({ panels, status }: Props) {
       const next = neighborId && swapPanels(layout, id, neighborId)
       if (next && area && canChangeTo(next, layout, area)) changeLayout(next)
     }
-    if (event.key === 'Delete' && !getPanelDef(id).isRequired) togglePanel(id)
+    if (event.key === 'Delete' && !getPanelDef(id).isRequired) removeFocusedPanel(id)
   }
 
   // ─── 大きさの変更 ───
@@ -171,6 +182,12 @@ export function BattleDashboard({ panels, status }: Props) {
     setRemovals(next === removals.at(-1)?.before ? removals.slice(0, -1) : [])
   }
 
+  /** パネル側の操作で外す。フォーカスが行き場をなくさないよう、付け直すボタンに移す。 */
+  const removeFocusedPanel = (id: PanelId) => {
+    document.getElementById(getToggleId(id))?.focus()
+    togglePanel(id)
+  }
+
   const dropPreview = panelDrag?.next && area
     ? computeLayout(panelDrag.next, area).panels[panelDrag.id]
     : undefined
@@ -184,7 +201,7 @@ export function BattleDashboard({ panels, status }: Props) {
         canAdd={(id) => getLayoutWith(id) !== null}
         onTogglePanel={togglePanel}
         onSelectPreset={changeLayout}
-        onToggleEditing={() => setIsEditing(!isEditing)}
+        onToggleEditing={toggleEditing}
       />
 
       <div
@@ -208,7 +225,7 @@ export function BattleDashboard({ panels, status }: Props) {
               style={{ ...toStyle(rect), ...getIntroStyle(rect, area.size) }}
               isEditing={isEditing}
               isDragging={panelDrag?.id === id}
-              onRemove={getPanelDef(id).isRequired ? null : () => togglePanel(id)}
+              onRemove={getPanelDef(id).isRequired ? null : () => removeFocusedPanel(id)}
               onDrag={(event) => dragPanel(id, event)}
               onDrop={dropPanel}
               onCancel={() => setPanelDrag(null)}
@@ -228,20 +245,20 @@ export function BattleDashboard({ panels, status }: Props) {
               style={toStyle(gutter.rect)}
               role="separator"
               tabIndex={0}
-              aria-label="Resize panels"
+              aria-label={`Resize ${getGutterSides(layout, gutter).map(joinTitles).join(' and ')}`}
               aria-orientation={gutter.direction === 'row' ? 'vertical' : 'horizontal'}
               aria-valuemin={gutter.min}
               aria-valuemax={gutter.max}
               aria-valuenow={gutter.position}
               onPointerDown={(event) => {
+                if (event.button !== 0 || !event.isPrimary) return
                 event.currentTarget.setPointerCapture(event.pointerId)
                 const { x, y } = getPoint(event)
                 const point = gutter.direction === 'row' ? x : y
                 setGutterDrag({ key, offset: point - gutter.position, guide: null })
               }}
               onPointerMove={(event) => gutterDrag?.key === key && dragGutter(gutter, event)}
-              onPointerUp={() => setGutterDrag(null)}
-              onPointerCancel={() => setGutterDrag(null)}
+              onLostPointerCapture={() => setGutterDrag(null)}
               onKeyDown={(event) => handleGutterKeyDown(gutter, event)}
               key={key}
             />
@@ -255,9 +272,11 @@ export function BattleDashboard({ panels, status }: Props) {
         {panelDrag && (
           <div
             className={`dash-drag-label${panelDrag.next ? '' : ' dash-drag-label--blocked'}`}
-            style={{ left: panelDrag.x, top: panelDrag.y }}
+            style={{ top: panelDrag.y, '--drag-x': `${panelDrag.x}px` } as CSSProperties}
           >
-            {getPanelDef(panelDrag.id).title}{panelDrag.next ? '' : ' — NO SPACE'}
+            <span className="dash-drag-label__text">
+              {getPanelDef(panelDrag.id).title}{panelDrag.next ? '' : ' — NO SPACE'}
+            </span>
           </div>
         )}
       </div>
@@ -277,6 +296,10 @@ function SnapGuide({ gutter }: { gutter: Gutter | undefined }) {
         : { top: rect.top, height: rect.height, left: 0, right: 0 }}
     />
   )
+}
+
+function joinTitles(ids: PanelId[]): string {
+  return ids.map((id) => getPanelDef(id).title).join(', ')
 }
 
 function getGutterKey({ path, index }: Gutter): string {

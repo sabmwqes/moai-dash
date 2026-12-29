@@ -373,9 +373,7 @@ function snapNewLine(
   const layout = computeLayout(root, area)
   const gutter = layout.gutters.find((candidate) => {
     if (candidate.direction !== direction) return false
-    const split = getNode(root, candidate.path)
-    if (split.kind === 'panel') return false
-    const sides = [split.children[candidate.index], split.children[candidate.index + 1]].map(listPanelIds)
+    const sides = getGutterSides(root, candidate)
     return sides.some((ids) => ids.length === 1 && ids[0] === id)
       && sides.some((ids) => ids.some((other) => targetIds.includes(other)))
   })
@@ -426,6 +424,12 @@ export function moveGutter(
     return weight
   })
   return setWeights(layout.root, gutter.path, weights)
+}
+
+/** 境目の両側にあるパネル */
+export function getGutterSides(root: LayoutNode, { path, index }: Gutter): PanelId[][] {
+  const split = getNode(root, path)
+  return split.kind === 'panel' ? [] : split.children.slice(index, index + 2).map(listPanelIds)
 }
 
 function getNode(root: LayoutNode, path: number[]): LayoutNode {

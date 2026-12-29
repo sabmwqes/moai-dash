@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'react'
 import { DashIcon } from './DashIcon'
 import type { PanelFit } from './panelFit'
 
@@ -13,6 +13,7 @@ type Props = {
   onRemove: (() => void) | null
   onDrag: (event: PointerEvent) => void
   onDrop: () => void
+  /** 離した後にも呼ばれる。指が画面の外に出たときなど、離さずに終わった場合の後始末 */
   onCancel: () => void
   onKeyDown: (event: KeyboardEvent) => void
   children: ReactNode
@@ -33,8 +34,6 @@ export function DashboardPanel({
   onKeyDown,
   children,
 }: Props) {
-  const [isGrabbed, setIsGrabbed] = useState(false)
-
   return (
     <section
       className={`battle-panel${isDragging ? ' battle-panel--dragging' : ''}`}
@@ -66,19 +65,14 @@ export function DashboardPanel({
             className="battle-panel__grip"
             aria-label={`Move ${title}`}
             onPointerDown={(event) => {
-              if (event.button !== 0) return
+              if (event.button !== 0 || !event.isPrimary) return
               event.currentTarget.setPointerCapture(event.pointerId)
-              setIsGrabbed(true)
             }}
-            onPointerMove={(event) => isGrabbed && onDrag(event)}
-            onPointerUp={() => {
-              setIsGrabbed(false)
-              onDrop()
+            onPointerMove={(event) => {
+              if (event.currentTarget.hasPointerCapture(event.pointerId)) onDrag(event)
             }}
-            onPointerCancel={() => {
-              setIsGrabbed(false)
-              onCancel()
-            }}
+            onPointerUp={onDrop}
+            onLostPointerCapture={onCancel}
             onKeyDown={onKeyDown}
           />
           {onRemove && (

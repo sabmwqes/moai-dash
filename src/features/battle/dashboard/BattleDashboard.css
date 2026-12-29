@@ -376,10 +376,27 @@
   pointer-events: none;
 }
 
-/* 指やカーソルに付いてくる名札 */
+/*
+  指やカーソルに付いてくる名札。
+  手前の余白（::before）が先に縮むので、右端に来ても画面の外へはみ出さない。
+*/
 .dash-drag-label {
   position: absolute;
+  right: 0;
+  left: 0;
   z-index: 3;
+  display: flex;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.dash-drag-label::before {
+  content: '';
+  flex: 0 1 max(0px, var(--drag-x) + 0.75rem);
+}
+
+.dash-drag-label__text {
+  flex: 0 0 auto;
   padding: 0.375rem 0.5rem;
   background: var(--moai-accent);
   color: #000;
@@ -389,11 +406,9 @@
   line-height: 1;
   letter-spacing: 0.05em;
   white-space: nowrap;
-  transform: translate(0.75rem, -50%);
-  pointer-events: none;
 }
 
-.dash-drag-label--blocked {
+.dash-drag-label--blocked .dash-drag-label__text {
   background: #555555;
   color: var(--moai-text);
 }
