@@ -150,19 +150,26 @@
   }
 }
 
-/* 題字が出る縁。帯の肩とくぼみを結ぶ縦線を通し、つねに「>」の下に隠す */
+/*
+  題字が出る縁。帯の肩とくぼみを結ぶ縦線を通し、つねに「>」の下に隠す。
+  inset() だと、右の値が 100% を超える最初のコマが再生中だけ丸められ、縁が帯より先に出るため、polygon() で書く
+*/
 @keyframes home-intro-reveal {
   from {
-    clip-path: inset(
-      -10% calc(100% + var(--moai-panel-padding) + var(--intro-arm) + 2px) -10%
-        calc(-1 * var(--moai-panel-padding))
+    clip-path: polygon(
+      calc(-1 * var(--moai-panel-padding)) -10%,
+      calc(-2px - var(--moai-panel-padding) - var(--intro-arm)) -10%,
+      calc(-2px - var(--moai-panel-padding) - var(--intro-arm)) 110%,
+      calc(-1 * var(--moai-panel-padding)) 110%
     );
   }
 
   to {
-    clip-path: inset(
-      -10% calc(2px - var(--moai-panel-padding) - var(--intro-arm)) -10%
-        calc(-1 * var(--moai-panel-padding))
+    clip-path: polygon(
+      calc(-1 * var(--moai-panel-padding)) -10%,
+      calc(100% + var(--moai-panel-padding) + var(--intro-arm) - 2px) -10%,
+      calc(100% + var(--moai-panel-padding) + var(--intro-arm) - 2px) 110%,
+      calc(-1 * var(--moai-panel-padding)) 110%
     );
   }
 }
