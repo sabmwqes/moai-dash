@@ -6,11 +6,10 @@ import { OverlayScrollArea } from './OverlayScrollArea'
 type Props = {
   log: LogEntry[]
   isVerbose: boolean
-  onToggleVerbose: () => void
 }
 
 /** 戦闘ログ。新しいものを上に表示する。 */
-export function BattleLog({ log, isVerbose, onToggleVerbose }: Props) {
+export function BattleLog({ log, isVerbose }: Props) {
   const topRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -23,18 +22,7 @@ export function BattleLog({ log, isVerbose, onToggleVerbose }: Props) {
     .reverse()
 
   return (
-    <div className="battle-panel battle-panel--log">
-      <div className="battle-log__header">
-        <span>LOG</span>
-        <button
-          type="button"
-          className={`battle-log__toggle${isVerbose ? ' battle-log__toggle--on' : ''}`}
-          aria-pressed={isVerbose}
-          onClick={onToggleVerbose}
-        >
-          VERBOSE
-        </button>
-      </div>
+    <div className="battle-log">
       <OverlayScrollArea className="battle-log__entries" orientation="vertical">
         <div ref={topRef} />
         {entries.map(({ entry, index }) => (
@@ -56,5 +44,24 @@ export function BattleLog({ log, isVerbose, onToggleVerbose }: Props) {
         ))}
       </OverlayScrollArea>
     </div>
+  )
+}
+
+type VerboseToggleProps = {
+  isVerbose: boolean
+  onToggle: () => void
+}
+
+/** 詳細表示の切り替え。パネルの見出しの右に置く。 */
+export function VerboseToggle({ isVerbose, onToggle }: VerboseToggleProps) {
+  return (
+    <button
+      type="button"
+      className={`battle-log__toggle${isVerbose ? ' battle-log__toggle--on' : ''}`}
+      aria-pressed={isVerbose}
+      onClick={onToggle}
+    >
+      VERBOSE
+    </button>
   )
 }

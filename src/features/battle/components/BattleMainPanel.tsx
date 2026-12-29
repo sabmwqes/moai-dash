@@ -35,8 +35,11 @@ export function BattleMainPanel({
   const isSingleRow = enemies.length <= 2
 
   return (
-    <div className="battle-panel battle-panel--main">
-      <div className={`battle-main__arena${isSingleRow ? ' battle-main__arena--single-row' : ''}`}>
+    <div className="battle-main">
+      <div
+        className={`battle-main__arena${isSingleRow ? ' battle-main__arena--single-row' : ''}`}
+        data-enemy-count={enemies.length}
+      >
         {/* Enemies (left side - mirrored) */}
         {aliveEnemies.map(({ enemy, enemyIndex }, slotIndex) => {
           const marker = ENEMY_MARKERS[enemyIndex % ENEMY_MARKERS.length]

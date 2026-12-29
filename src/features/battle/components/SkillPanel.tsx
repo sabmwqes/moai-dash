@@ -8,7 +8,7 @@ type Props = {
 
 export function SkillPanel({ skills, currentMp, onUseSkill }: Props) {
   return (
-    <div className="battle-panel battle-panel--skills">
+    <div className="battle-skills">
       {skills.length === 0 && (
         <span className="battle-skills__empty">No skills</span>
       )}
