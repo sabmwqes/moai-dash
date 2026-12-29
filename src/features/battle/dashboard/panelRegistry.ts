@@ -30,7 +30,8 @@ export const PANEL_REGISTRY = {
     title: 'BATTLE',
     isRequired: true,
     full: { width: 28.5, height: 20 },
-    compact: { width: 27, height: 8.25 },
+    // 自分の状態異常が3段（9個）になっても入る高さ
+    compact: { width: 27, height: 8.5 },
   },
   actions: {
     title: 'ACTIONS',

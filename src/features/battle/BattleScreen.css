@@ -888,8 +888,8 @@
   メインパネルは敵の名前を省き、敵と自分を1段に並べる。
 */
 [data-density='compact'] .battle-main {
-  gap: 0.25rem;
-  padding-block: 0.5rem;
+  position: relative;
+  padding-block: 0.375rem 0.5rem;
 }
 
 [data-density='compact'] .battle-main__arena {
@@ -919,10 +919,27 @@
   display: none;
 }
 
+/*
+  説明は、MP メーターがない分だけ空いている敵の下に置く。
+  自分の列は下まで空けておき、状態異常が増えても重ならないようにする。
+*/
 [data-density='compact'] .battle-main__info {
-  height: 1.3em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  position: absolute;
+  right: calc(var(--battle-panel-padding) + 5.25rem);
+  bottom: 0.5rem;
+  left: var(--battle-panel-padding);
+  height: auto;
+  background: var(--moai-bg);
+  pointer-events: none;
+}
+
+[data-density='compact'] .status-effects {
+  row-gap: 0;
+  margin-top: 0.25rem;
+}
+
+[data-density='compact'] .status-effect {
+  line-height: 1.1;
 }
 
 [data-density='compact'] .battle-char--player {
