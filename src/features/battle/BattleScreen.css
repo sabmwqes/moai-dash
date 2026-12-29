@@ -191,33 +191,40 @@
   キャラクターの置き場所。先頭の敵をプレイヤーに最も近い右上へ置く。
   列の幅と段の高さを固定し、敵が減っても状態異常が増えても座標を動かさない。
   余った幅はすべてキャラクター同士の間隔に回す。
+  敵1段は「アイコン枠・名前・HPバー」の高さと、その下の状態異常の場所でできている。
+  VS とプレイヤーは、上段の敵の上端から下段の敵のHPバーの下端までの、上下の中央に置く。
 */
 .battle-main__arena {
+  /* アイコン枠 3.25 + 名前 1 + HPバー 1.305 + 間隔 0.25 × 2 */
+  --battle-enemy-height: 6.055rem;
+
   flex: 1;
   display: grid;
   grid-template-columns: repeat(2, 7rem) auto 7rem;
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, var(--battle-enemy-height) minmax(0, 1fr));
   grid-template-areas:
     'enemy-2 enemy-1 versus player'
-    'enemy-4 enemy-3 .      player';
+    '.       .       versus player'
+    'enemy-4 enemy-3 versus player'
+    '.       .       .      .';
+  align-items: start;
   justify-content: space-between;
   min-height: 0;
 }
 
 /* 敵が2体以下の戦闘は1段だけ使い、上下の中央に置く */
 .battle-main__arena--single-row {
-  grid-template-rows: 13rem;
+  grid-template-rows: auto;
   grid-template-areas: 'enemy-2 enemy-1 versus player';
   align-content: center;
 }
 
-/* 先頭の敵とプレイヤーの、アイコン枠の中心に高さを合わせる */
 .battle-main__versus {
   grid-area: versus;
-  height: 3.25rem;
+  align-self: center;
   font-family: var(--moai-font-display);
   font-size: 1.1rem;
-  line-height: 3.25rem;
+  line-height: 1;
   opacity: 0.4;
 }
 
@@ -235,6 +242,7 @@
 
 /* キャラクター1体分。アイコン枠・名前・メーター・状態異常の左端を1本の線にそろえる */
 .battle-char {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -245,7 +253,7 @@
 .battle-char--enemy-2 { grid-area: enemy-2; }
 .battle-char--enemy-3 { grid-area: enemy-3; }
 .battle-char--enemy-4 { grid-area: enemy-4; }
-.battle-char--player  { grid-area: player; }
+.battle-char--player  { grid-area: player; align-self: center; }
 
 /* 絵文字の余白は環境ごとに違うため、枠を基準にして左端をそろえる */
 .battle-char__portrait {
@@ -385,12 +393,17 @@
 /*
   状態異常。左から同じ幅の列に並べ、入りきらなければ次の行へ折り返して全部見せる。
   行が増えてもアイコンと数値の縦の線がそろう。
+  メーターの下に浮かせ、増えてもキャラクターの上下の位置を動かさない。
 */
 .status-effects {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   row-gap: 0.125rem;
-  margin: 0.125rem 0 0;
+  margin: 0.375rem 0 0;
   padding: 0;
   list-style: none;
 }
