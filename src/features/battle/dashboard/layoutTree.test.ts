@@ -20,6 +20,7 @@ import {
   swapPanels,
   type LayoutArea,
   type ComputedLayout,
+  type DropPlace,
   type LayoutNode,
   type Rect,
   type Side,
@@ -219,6 +220,15 @@ describe('パネルの出し入れと移動', () => {
       .toBe(false)
   })
 
+  it('画面が小さすぎるときも、同じ高さの線はそろえたままにする', () => {
+    const tiny = createScreenArea(644, 265, 9)
+    const { layout } = LAYOUT_PRESETS.monitor
+    expect(fitsInArea(layout, tiny)).toBe(false)
+    const { panels } = computeLayout(layout, tiny)
+    expect(panels.log!.top).toBe(panels.damage!.top)
+    expectTiled(layout, tiny)
+  })
+
   it('追加は、置ける場所があるときだけ成功し、できるだけほかのパネルを動かさない', () => {
     const added = addPanel(base, 'hp_trend', area)
     expect(added && listPanelIds(added)).toContain('hp_trend')
@@ -276,6 +286,17 @@ describe('ドラッグの行き先', () => {
     const log = layout.panels.log!
     expect(find(log.left + log.width / 2, 599)).toMatchObject({ kind: 'beside', side: 'bottom' })
     expect((find(log.left + log.width / 2, 599) as { targetIds: PanelId[] }).targetIds).toHaveLength(5)
+  })
+
+  it('外すと並びがつながって消えるまとまりの隣にも、置ける', () => {
+    // LOG を外すと、右の2枚は BATTLE と同じ1つの並びになる
+    const root = row(1, panel('battle'), column(1, row(1, panel('dice'), panel('actions')), panel('log')))
+    const place: DropPlace = { kind: 'beside', targetIds: ['dice', 'actions'], side: 'top' }
+    const { panels } = computeLayout(movePanel(root, 'log', place, area), area)
+    expect(panels.log!.left).toBe(panels.dice!.left)
+    expect(panels.log!.width).toBe(panels.actions!.left + panels.actions!.width - panels.dice!.left)
+    expect(panels.log!.top).toBeLessThan(panels.dice!.top)
+    expect(panels.battle!.height).toBe(area.size.height)
   })
 
   it('自分の上では何も起きず、すき間や画面の外でも行き先が決まる', () => {

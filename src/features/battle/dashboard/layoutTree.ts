@@ -94,7 +94,23 @@ const SAME_POSITION = 0.001
 /** 分割の木から、各パネルと、その間のつまみの座標を求める。 */
 export function computeLayout(root: LayoutNode, area: LayoutArea): ComputedLayout {
   const natural = placeTree(root, { ...area, getMinSize: () => ({ width: 0, height: 0 }) })
-  return keepLinesAligned(natural.gutters, placeTree(root, area), area)
+  const fitted = shrinkMinSizes(root, area)
+  return keepLinesAligned(natural.gutters, placeTree(root, fitted), fitted)
+}
+
+/** 画面が小さすぎて全部は入らないとき、入るところまで、最小サイズを同じ割合で縮める。 */
+function shrinkMinSizes(root: LayoutNode, area: LayoutArea): LayoutArea {
+  if (fitsInArea(root, area)) return area
+  const { size, gap } = area
+  const xRatio = Math.min(1, (size.width + gap) / getMinCell(root, area, 'row'))
+  const yRatio = Math.min(1, (size.height + gap) / getMinCell(root, area, 'column'))
+  return {
+    ...area,
+    getMinSize: (id) => {
+      const { width, height } = area.getMinSize(id)
+      return { width: (width + gap) * xRatio - gap, height: (height + gap) * yRatio - gap }
+    },
+  }
 }
 
 function placeTree(root: LayoutNode, area: LayoutArea): ComputedLayout {
@@ -174,7 +190,7 @@ function toPixel(value: number): number {
 /** 合計を比率で分ける。最小値を下回る項目は最小値にし、残りを分け直す。 */
 export function distribute(total: number, weights: number[], mins: number[]): number[] {
   const minTotal = sumOf(mins)
-  // 画面が小さすぎるときは、全員を同じ割合で縮める
+  // 余りがないときは、最小値の割合のまま、ちょうど total に収める
   if (minTotal >= total) return mins.map((min) => (min / minTotal) * total)
 
   const isFixed = mins.map(() => false)
@@ -320,7 +336,8 @@ export function insertPanel(
   area: LayoutArea,
 ): LayoutNode {
   const direction = side === 'left' || side === 'right' ? 'row' : 'column'
-  const target = findGroup(computeLayout(root, area), targetIds)
+  const grouped = groupPanels(root, targetIds)
+  const target = findGroup(computeLayout(grouped, area), targetIds)
   if (target === null) return root
 
   const { rect } = target
@@ -332,7 +349,7 @@ export function insertPanel(
   const added = Math.max(min, Math.min(size * share, size - targetMin))
   const ratio = Math.min(added / size, MAX_SHARE)
 
-  const inserted = replaceGroup(root, targetIds, (node) => {
+  const inserted = replaceGroup(grouped, targetIds, (node) => {
     const newNode = panel(id, node.weight * ratio)
     const oldNode = { ...node, weight: node.weight * (1 - ratio) }
     return {
@@ -455,6 +472,28 @@ function isGroup(node: LayoutNode, ids: PanelId[]): boolean {
   return nodeIds.length === ids.length && nodeIds.every((id) => ids.includes(id))
 }
 
+/**
+ * ids のパネルが、並びの一部として隣り合っているだけなら、1つの分割にまとめる。見た目は変わらない。
+ * パネルを外して並びがつながると（normalize）、まとまりだった分割がなくなることがあるため。
+ */
+function groupPanels(node: LayoutNode, ids: PanelId[]): LayoutNode {
+  if (node.kind === 'panel' || isGroup(node, ids)) return node
+
+  const isMember = node.children.map((child) => listPanelIds(child).every((id) => ids.includes(id)))
+  const start = isMember.indexOf(true)
+  const end = isMember.lastIndexOf(true) + 1
+  const members = node.children.slice(start, end)
+  if (members.length < 2 || listPanelIds({ ...node, children: members }).length !== ids.length) {
+    return { ...node, children: node.children.map((child) => groupPanels(child, ids)) }
+  }
+  const group: SplitNode = {
+    ...node,
+    weight: sumOf(members.map(({ weight }) => weight)),
+    children: members,
+  }
+  return { ...node, children: [...node.children.slice(0, start), group, ...node.children.slice(end)] }
+}
+
 function replaceGroup(
   node: LayoutNode,
   ids: PanelId[],
@@ -553,8 +592,10 @@ export function findDropPlace(
   const halfSize = (isHorizontal ? rect.width : rect.height) / 2
   const depth = (1 - Math.abs(isHorizontal ? dx : dy)) * halfSize
 
-  // 動かすパネルを外したあとに残る並びから、まとまりを探す
-  const groups = listGroups(removePanel(layout.root, draggedId), targetId, side)
+  // 動かすパネルを除くと同じになるまとまりは、1つにまとめる
+  const groups = listGroups(layout.root, targetId, side)
+    .map((ids) => ids.filter((id) => id !== draggedId))
+    .filter((ids, index, all) => index === 0 || ids.length !== all[index - 1].length)
   // 小さなパネルでも、いちばん内側（そのパネルだけの隣）を必ず選べるようにする
   const band = Math.min(
     Math.max(gap * GROUP_BAND, MIN_GROUP_BAND),
