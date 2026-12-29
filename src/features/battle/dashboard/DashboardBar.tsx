@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { DashIcon, LayoutIcon } from './DashIcon'
 import { LAYOUT_PRESETS, LAYOUT_PRESET_IDS } from './layoutPresets'
 import { listPanelIds, type LayoutNode } from './layoutTree'
 import { PANEL_IDS, getPanelDef, type PanelId } from './panelRegistry'
@@ -32,19 +33,22 @@ export function DashboardBar({
         <div className="dash-bar__tools">
           <div className="dash-bar__group" role="group" aria-label="Panels">
             {PANEL_IDS.filter((id) => !getPanelDef(id).isRequired).map((id) => {
+              const { title, icon } = getPanelDef(id)
               const isVisible = visibleIds.includes(id)
               const isDisabled = !isVisible && !canAdd(id)
               return (
                 <button
                   type="button"
                   className={`dash-bar__button${isVisible ? ' dash-bar__button--on' : ''}`}
+                  aria-label={title}
                   aria-pressed={isVisible}
                   disabled={isDisabled}
-                  title={isDisabled ? 'No space left. Remove another panel first.' : undefined}
+                  title={isDisabled ? `${title}: No space left. Remove another panel first.` : title}
                   onClick={() => onTogglePanel(id)}
                   key={id}
                 >
-                  {getPanelDef(id).title}
+                  {icon && <DashIcon name={icon} />}
+                  <span className="dash-bar__label">{title}</span>
                 </button>
               )
             })}
@@ -57,11 +61,14 @@ export function DashboardBar({
                 <button
                   type="button"
                   className={`dash-bar__button${isCurrent ? ' dash-bar__button--on' : ''}`}
+                  aria-label={preset.label}
                   aria-pressed={isCurrent}
+                  title={preset.label}
                   onClick={() => onSelectPreset(preset.layout)}
                   key={id}
                 >
-                  {preset.label}
+                  <LayoutIcon layout={preset.layout} />
+                  <span className="dash-bar__label">{preset.label}</span>
                 </button>
               )
             })}
@@ -74,6 +81,7 @@ export function DashboardBar({
         aria-pressed={isEditing}
         onClick={onToggleEditing}
       >
+        <DashIcon name={isEditing ? 'done' : 'edit'} />
         {isEditing ? 'DONE' : 'EDIT'}
       </button>
     </div>

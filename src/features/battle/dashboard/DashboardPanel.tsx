@@ -1,4 +1,5 @@
 import { useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { DashIcon } from './DashIcon'
 import type { PanelFit } from './panelFit'
 
 type Props = {
@@ -87,7 +88,7 @@ export function DashboardPanel({
               aria-label={`Remove ${title}`}
               onClick={onRemove}
             >
-              ×
+              <DashIcon name="close" />
             </button>
           )}
         </>

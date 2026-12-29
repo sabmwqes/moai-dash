@@ -2,6 +2,8 @@
 // ダッシュボードに置けるパネルの定義
 // ============================================================
 
+import type { IconName } from './dashIcons'
+
 /** 幅と高さ。単位は使う側で決める（ここでは rem） */
 export type Size = { width: number; height: number }
 
@@ -9,6 +11,8 @@ export type PanelDef = {
   title: string
   /** 外すとゲームを進められないパネル。移動とサイズ変更だけできる */
   isRequired: boolean
+  /** 出し入れするボタンの絵。中身のグラフを小さくした形にする。外せないパネルにはボタンがない */
+  icon?: IconName
   /** 中身を等倍で見せるのに必要な大きさ（rem、見出しと枠は含まない） */
   full: Size
   /** 情報を減らした簡略表示に必要な大きさ。なければ簡略表示を持たない */
@@ -42,36 +46,42 @@ export const PANEL_REGISTRY = {
   hp_trend: {
     title: 'HP TREND',
     isRequired: false,
+    icon: 'trend',
     full: { width: 14, height: 6.5 },
     roomy: { width: 24, height: 13 },
   },
   damage: {
     title: 'DAMAGE',
     isRequired: false,
+    icon: 'bars',
     full: { width: 14, height: 6.5 },
     roomy: { width: 24, height: 13 },
   },
   forecast: {
     title: 'FORECAST',
     isRequired: false,
+    icon: 'branch',
     full: { width: 15, height: 6.5 },
     roomy: { width: 22, height: 12 },
   },
   rolls: {
     title: 'ROLLS',
     isRequired: false,
+    icon: 'die',
     full: { width: 14, height: 6.5 },
     roomy: { width: 24, height: 13 },
   },
   log: {
     title: 'LOG',
     isRequired: false,
+    icon: 'list',
     full: { width: 18, height: 6.5 },
     roomy: { width: 32, height: 16 },
   },
   skills: {
     title: 'SKILLS',
     isRequired: false,
+    icon: 'bolt',
     full: { width: 12, height: 3.75 },
   },
 } satisfies Record<string, PanelDef>
