@@ -1,17 +1,26 @@
 import { HomeHeroTitle as HomeTitle } from './components/HomeTitle'
 import { HomeMenuButton } from './components/HomeMenuButton'
 import { utilityMenuItems } from './homeMenuData'
+import { useTitleFontsReady } from './useTitleFontsReady'
 import './HomeScreen.css'
+import './HomeIntro.css'
 
 type HomeScreenProps = {
+  /** ゲームを開いた直後だけ、枠が組み上がる動きを流す */
+  playIntro: boolean
   /** 切り替えの起点にするため、押したボタンの位置を渡す */
   onStartGame: (origin: DOMRect) => void
   onOpenEncyclopedia: () => void
 }
 
-export function HomeScreen({ onStartGame, onOpenEncyclopedia }: HomeScreenProps) {
+export function HomeScreen({ playIntro, onStartGame, onOpenEncyclopedia }: HomeScreenProps) {
+  const areFontsReady = useTitleFontsReady()
+  const introClass = playIntro
+    ? ` home-screen--intro${areFontsReady ? '' : ' home-screen--intro-waiting'}`
+    : ''
+
   return (
-    <main className="home-screen" aria-label="MOAI DASH home screen">
+    <main className={`home-screen${introClass}`} aria-label="MOAI DASH home screen">
       <section className="home-screen__section--left">
         <HomeTitle />
         <button

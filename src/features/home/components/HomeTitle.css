@@ -39,9 +39,16 @@
   text-transform: uppercase;
 }
 
-.home-hero-title__suffix {
+.home-hero-title__word {
   display: block;
+}
+
+.home-hero-title__word--accent {
   color: var(--moai-accent);
+}
+
+.home-hero-title__letter {
+  display: inline-block;
 }
 
 .home-hero-title__lead {
