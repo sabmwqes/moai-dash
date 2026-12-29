@@ -1,0 +1,164 @@
+/*
+  BattleIntro.css
+  - 戦闘画面を開いた直後に1度だけ流れる、パネルの立ち上がり。
+  - 位置や大きさは変えず、clip-path と transform だけで見せる。終わった後のレイアウトには影響しない。
+  - 切り替えの帯（DashTransition）が左から右へ抜けるのに合わせ、左の列から順に始める。
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .battle-screen {
+    --intro-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    /* パネルの切り口の傾き。帯の「>」と角度をそろえる */
+    --intro-slant: 12rem;
+  }
+
+  /* ─── パネルの枠 ─── */
+
+  .battle-screen .battle-panel {
+    animation: battle-intro-upper 420ms var(--intro-ease) 120ms backwards;
+  }
+
+  .battle-screen .battle-panel--dice-sum {
+    animation-name: battle-intro-lower;
+  }
+
+  .battle-screen .battle-panel--dice {
+    animation-delay: 240ms;
+  }
+
+  .battle-screen .battle-screen__right-bottom .battle-panel {
+    --intro-slant: 4rem;
+
+    animation-name: battle-intro-lower;
+    animation-delay: 240ms;
+  }
+
+  .battle-screen .battle-screen__right-bottom .battle-panel--log {
+    animation-delay: 290ms;
+  }
+
+  .battle-screen .battle-screen__right-bottom .battle-panel--status {
+    animation-delay: 340ms;
+  }
+
+  /* ─── キャラクター ─── */
+
+  .battle-screen .battle-char {
+    --intro-from: -2rem;
+
+    animation: battle-intro-enter 360ms var(--intro-ease) 240ms backwards;
+  }
+
+  .battle-screen .battle-char--enemy-1 {
+    animation-delay: 300ms;
+  }
+
+  .battle-screen .battle-char--enemy-3 {
+    animation-delay: 360ms;
+  }
+
+  .battle-screen .battle-char--player {
+    --intro-from: 2rem;
+
+    animation-delay: 360ms;
+  }
+
+  .battle-screen .battle-main__versus {
+    animation: battle-intro-versus 260ms var(--intro-ease) 500ms backwards;
+  }
+
+  .battle-screen .resource-bar__fill {
+    transform-origin: left;
+    animation: battle-intro-fill 420ms var(--intro-ease) 460ms backwards;
+  }
+
+  /* ─── 出目の表とダイス ─── */
+
+  /* SUM の列を軸に、左右へ開く */
+  .battle-screen .dice-sum-row {
+    animation: battle-intro-open 320ms var(--intro-ease) 240ms backwards;
+  }
+
+  .battle-screen .dice-sum-row:nth-child(2) { animation-delay: 270ms; }
+  .battle-screen .dice-sum-row:nth-child(3) { animation-delay: 300ms; }
+  .battle-screen .dice-sum-row:nth-child(4) { animation-delay: 330ms; }
+  .battle-screen .dice-sum-row:nth-child(5) { animation-delay: 360ms; }
+  .battle-screen .dice-sum-row:nth-child(6) { animation-delay: 390ms; }
+  .battle-screen .dice-sum-row:nth-child(7) { animation-delay: 420ms; }
+
+  .battle-screen .die-wrapper {
+    animation: battle-intro-rise 320ms var(--intro-ease) 340ms backwards;
+  }
+
+  .battle-screen .die-wrapper:nth-child(2) { animation-delay: 380ms; }
+  .battle-screen .die-wrapper:nth-child(3) { animation-delay: 420ms; }
+  .battle-screen .die-wrapper:nth-child(4) { animation-delay: 460ms; }
+
+  /* 最後に、次に押すボタンへ目を向けさせる */
+  .battle-screen .roll-btn {
+    --intro-slant: 1.5rem;
+
+    animation: battle-intro-upper 360ms var(--intro-ease) 540ms backwards;
+  }
+}
+
+/* 上段は「\」、下段は「/」の切り口で開き、2段を合わせて「>」の形にする */
+@keyframes battle-intro-upper {
+  from {
+    clip-path: polygon(-1px 0, calc(0% - var(--intro-slant)) 0, -1px 100%, -1px 100%);
+  }
+
+  to {
+    clip-path: polygon(0 0, 100% 0, calc(100% + var(--intro-slant)) 100%, 0 100%);
+  }
+}
+
+@keyframes battle-intro-lower {
+  from {
+    clip-path: polygon(-1px 0, -1px 0, calc(0% - var(--intro-slant)) 100%, -1px 100%);
+  }
+
+  to {
+    clip-path: polygon(0 0, calc(100% + var(--intro-slant)) 0, 100% 100%, 0 100%);
+  }
+}
+
+@keyframes battle-intro-enter {
+  from {
+    opacity: 0;
+    transform: translateX(var(--intro-from));
+  }
+}
+
+@keyframes battle-intro-versus {
+  from {
+    opacity: 0;
+    transform: scale(2);
+  }
+}
+
+@keyframes battle-intro-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes battle-intro-open {
+  from {
+    clip-path: inset(0 50%);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes battle-intro-rise {
+  from {
+    clip-path: inset(100% 0 0);
+    transform: translateY(1rem);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}

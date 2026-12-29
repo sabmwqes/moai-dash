@@ -12,6 +12,7 @@ import { SkillPanel } from './components/SkillPanel'
 import { BattleLog } from './components/BattleLog'
 import { BattleStatus } from './components/BattleStatus'
 import './BattleScreen.css'
+import './BattleIntro.css'
 
 // ─── Component ───────────────────────────────────────────────
 
