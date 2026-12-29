@@ -933,13 +933,21 @@
   pointer-events: none;
 }
 
+/* 列は、2桁の数値でも隣と重ならない幅にする。右の余白に少しはみ出すが、左端の線は保つ */
 [data-density='compact'] .status-effects {
+  right: -0.75rem;
   row-gap: 0;
   margin-top: 0.25rem;
 }
 
 [data-density='compact'] .status-effect {
-  line-height: 1.1;
+  gap: 0.0625rem;
+  font-size: 0.62rem;
+  line-height: 1.2;
+}
+
+[data-density='compact'] .status-effect__icon {
+  flex-basis: 0.875rem;
 }
 
 [data-density='compact'] .battle-char--player {
