@@ -40,9 +40,7 @@ export function ForecastPanel({
             className={`forecast__row${isActive ? ' forecast__row--active' : ''}`}
             disabled={!forecast}
             aria-pressed={pairing === selectedPairing}
-            aria-label={forecast
-              ? `${forecast.sums.join(' and ')}: deal ${forecast.dealt}, take ${forecast.taken}`
-              : 'Roll the dice to see the forecast'}
+            aria-label={forecast ? describeForecast(forecast) : 'Roll the dice to see the forecast'}
             onClick={() => onSelectPairing(pairing)}
             onPointerEnter={() => forecast && onHoverPairing(pairing)}
             onPointerLeave={() => onHoverPairing(null)}
@@ -87,6 +85,17 @@ export function ForecastPanel({
       })}
     </div>
   )
+}
+
+/** 画面に出ている結果を、読み上げ用の1文にする。 */
+function describeForecast({ sums, dealt, taken, defeated, inflicted, isDefeat }: PairingForecast): string {
+  return [
+    `${sums.join(' and ')}: deal ${dealt}`,
+    defeated.length > 0 && `defeat ${defeated.length}`,
+    `take ${taken}`,
+    ...inflicted.map(({ id, value }) => `${STATUS_REGISTRY[id].name} ${value}`),
+    isDefeat && 'fatal',
+  ].filter(Boolean).join(', ')
 }
 
 /** 見出しの右に置く色の説明。左右の並びは棒と合わせる */
