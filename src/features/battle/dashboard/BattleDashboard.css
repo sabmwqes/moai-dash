@@ -209,10 +209,25 @@
   shape-rendering: crispEdges;
 }
 
-/* 狭い画面では絵だけにする */
-@container dash-bar (width < 76em) {
-  .dash-bar__button { padding: 0 1em; }
-  .dash-bar__label { display: none; }
+/*
+  狭い画面では余白を詰め、それでも入らなければ絵を省く。
+  絵だけでは何のボタンか分からないので、文字は必ず残す。
+*/
+@container dash-bar (width < 78em) {
+  .dash-bar__tools { gap: 0.5rem; }
+  .dash-bar__group { gap: 0.25em; }
+
+  .dash-bar__button {
+    gap: 0.25em;
+    padding: 0 0.3em;
+    letter-spacing: 0;
+  }
+
+  .dash-bar__button .dash-icon { width: 1em; height: 1em; }
+}
+
+@container dash-bar (width < 63em) {
+  .dash-bar__button .dash-icon { display: none; }
 }
 
 /* ─── 4. 編集モード ────────────────────────────────────────── */

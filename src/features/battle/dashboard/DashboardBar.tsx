@@ -42,15 +42,14 @@ export function DashboardBar({
                   type="button"
                   className={`dash-bar__button${isVisible ? ' dash-bar__button--on' : ''}`}
                   id={getToggleId(id)}
-                  aria-label={title}
                   aria-pressed={isVisible}
                   disabled={isDisabled}
-                  title={isDisabled ? `${title}: No space left. Remove another panel first.` : title}
+                  title={isDisabled ? 'No space left. Remove another panel first.' : undefined}
                   onClick={() => onTogglePanel(id)}
                   key={id}
                 >
                   {icon && <DashIcon name={icon} />}
-                  <span className="dash-bar__label">{title}</span>
+                  {title}
                 </button>
               )
             })}
@@ -63,14 +62,12 @@ export function DashboardBar({
                 <button
                   type="button"
                   className={`dash-bar__button${isCurrent ? ' dash-bar__button--on' : ''}`}
-                  aria-label={preset.label}
                   aria-pressed={isCurrent}
-                  title={preset.label}
                   onClick={() => onSelectPreset(preset.layout)}
                   key={id}
                 >
                   <LayoutIcon layout={preset.layout} />
-                  <span className="dash-bar__label">{preset.label}</span>
+                  {preset.label}
                 </button>
               )
             })}
