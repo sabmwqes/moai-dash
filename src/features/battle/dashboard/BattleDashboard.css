@@ -211,7 +211,7 @@
 
 /*
   狭い画面では余白を詰め、それでも入らなければ絵を省く。
-  絵だけでは何のボタンか分からないので、文字は必ず残す。
+  絵だけでは何のボタンか分かりにくいので、文字だけでも入らないときの最後の手段にする。
 */
 @container dash-bar (width < 78em) {
   .dash-bar__tools { gap: 0.5rem; }
@@ -226,8 +226,13 @@
   .dash-bar__button .dash-icon { width: 1em; height: 1em; }
 }
 
-@container dash-bar (width < 63em) {
+@container dash-bar (53em <= width < 63em) {
   .dash-bar__button .dash-icon { display: none; }
+}
+
+@container dash-bar (width < 53em) {
+  .dash-bar__button { padding: 0 0.75em; }
+  .dash-bar__label { display: none; }
 }
 
 /* ─── 4. 編集モード ────────────────────────────────────────── */
