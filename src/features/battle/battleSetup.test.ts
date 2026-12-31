@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ActiveStatusEffect, RunProgress } from '../../types/game'
 import { ENEMY_REGISTRY } from '../../data/enemies'
-import { createInitialBattle, createInitialPlayer } from './battleSetup'
+import { createInitialBattle, createInitialPlayer, createInitialProgress } from './battleSetup'
 import { createEnemyInstance } from './battleUtils'
 
 function createEnemy(initialStatusEffects: ActiveStatusEffect[] = []) {
@@ -9,14 +9,7 @@ function createEnemy(initialStatusEffects: ActiveStatusEffect[] = []) {
 }
 
 function createProgress(overrides: Partial<RunProgress> = {}): RunProgress {
-  return {
-    player: createInitialPlayer(),
-    floorNumber: 1,
-    battleNumber: 1,
-    exp: 0,
-    gold: 0,
-    ...overrides,
-  }
+  return { ...createInitialProgress(), ...overrides }
 }
 
 describe('戦闘の開始', () => {

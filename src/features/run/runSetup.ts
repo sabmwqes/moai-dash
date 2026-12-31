@@ -1,6 +1,6 @@
 import type { Encounter, RunState } from '../../types/game'
 import { FLOORS, getLineupEnemies } from '../../data/floors'
-import { createInitialPlayer } from '../battle/battleSetup'
+import { createInitialProgress } from '../battle/battleSetup'
 import { pickRandomInOrder } from '../battle/battleUtils'
 
 /** 1回の戦闘で選べる候補の数 */
@@ -25,14 +25,11 @@ export function drawCandidates(floorNumber: number, battleNumber: number): Encou
 }
 
 export function createInitialRun(): RunState {
+  const progress = createInitialProgress()
   return {
+    ...progress,
     phase: 'encounter',
-    player: createInitialPlayer(),
-    floorNumber: 1,
-    battleNumber: 1,
-    exp: 0,
-    gold: 0,
-    candidates: drawCandidates(1, 1),
+    candidates: drawCandidates(progress.floorNumber, progress.battleNumber),
     encounter: null,
   }
 }

@@ -18,6 +18,11 @@ export function createInitialPlayer(): PlayerState {
   }
 }
 
+/** 連戦を始めるときの、まだ何も持ち越していない状態 */
+export function createInitialProgress(): RunProgress {
+  return { player: createInitialPlayer(), floorNumber: 1, battleNumber: 1, exp: 0, gold: 0 }
+}
+
 /** 戦闘1回分の開始状態を作る。progress は、前の戦闘から持ち越したもの。 */
 export function createInitialBattle(enemies: EnemyInstance[], progress: RunProgress): BattleState {
   const state: BattleState = {

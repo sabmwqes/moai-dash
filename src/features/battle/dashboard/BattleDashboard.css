@@ -1,0 +1,440 @@
+/*
+  BattleDashboard.css
+  ─────────────────────────────────────────────────────────────
+  1. 全体       — 上のバーと、パネルを並べる場所
+  2. パネル     — 枠 / 見出し / 中身
+  3. 上のバー   — 進行状況と編集ツール
+  4. 編集モード — つかむ・外す / 大きさを変えるつまみ / 置き場所の予告
+  ─────────────────────────────────────────────────────────────
+*/
+
+/* ─── 1. 全体 ──────────────────────────────────────────────── */
+
+.battle-screen {
+  --battle-panel-padding: 1rem;
+  --battle-dealt: var(--moai-accent);
+  --battle-taken: #ff3d00;
+  /* 見出しや目盛りなど、主役ではない文字 */
+  --battle-muted: rgb(247 247 247 / 60%);
+  --battle-hairline: rgb(255 255 255 / 16%);
+
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  height: 100%;
+  color: var(--moai-text);
+  box-sizing: border-box;
+}
+
+/* パネルは座標を計算して置く（dashboard/layoutTree.ts） */
+.battle-dashboard__grid {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ─── 2. パネル ────────────────────────────────────────────── */
+
+.battle-panel {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  border: 2px solid var(--moai-line);
+  background: var(--moai-bg);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.battle-panel__header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  /* dashboard/panelFit.ts の PANEL_HEADER_HEIGHT と合わせる */
+  height: 1.75rem;
+  padding: 0 var(--battle-panel-padding);
+  border-bottom: 1px solid var(--battle-hairline);
+  font-family: var(--moai-font-mono);
+  font-size: max(0.7rem, 8px);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--battle-muted);
+}
+
+.battle-panel__title {
+  margin: 0;
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--moai-text);
+}
+
+.battle-panel__note {
+  letter-spacing: 0.08em;
+}
+
+.battle-panel__body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ─── 3. 上のバー ──────────────────────────────────────────── */
+
+.dash-bar {
+  flex: 0 0 auto;
+  display: flex;
+  /* スマホでも指で押せる高さを残す */
+  height: max(2.25rem, 32px);
+  /* 狭いかどうかを文字の大きさに対して決めるので、バー自体に文字の大きさを持たせる */
+  container: dash-bar / inline-size;
+  font-family: var(--moai-font-mono);
+  font-size: max(0.7rem, 10px);
+  border: 2px solid var(--moai-line);
+  box-sizing: border-box;
+}
+
+.dash-bar__tools {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 0;
+  padding: 0 var(--battle-panel-padding);
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+.dash-bar__group {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.dash-bar__button,
+.dash-bar__edit {
+  background: var(--moai-bg);
+  color: var(--moai-text);
+  font: inherit;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.dash-bar__button,
+.dash-bar__edit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+}
+
+.dash-bar__button {
+  position: relative;
+  height: max(1.4rem, 22px);
+  padding: 0 0.5rem;
+  border: 1px solid rgb(255 255 255 / 40%);
+}
+
+/* 指でも押せるよう、バーの上下いっぱいと、隣のボタンとの中間まで反応させる */
+.dash-bar__button::before {
+  content: '';
+  position: absolute;
+  inset: -0.5rem -0.1875rem;
+}
+
+.dash-bar__button:hover:not(:disabled),
+.dash-bar__button:focus-visible {
+  outline: none;
+  border-color: var(--moai-accent);
+}
+
+.dash-bar__button--on {
+  border-color: var(--moai-accent);
+  background: rgb(0 240 255 / 22%);
+}
+
+.dash-bar__button:disabled {
+  border-color: rgb(255 255 255 / 16%);
+  color: rgb(247 247 247 / 32%);
+  cursor: not-allowed;
+}
+
+/* EDIT と DONE で幅を変えない */
+.dash-bar__edit {
+  flex: 0 0 max(5.5rem, 64px);
+  border: 0;
+  border-left: 2px solid var(--moai-line);
+  font-weight: 700;
+}
+
+.dash-bar__edit:hover,
+.dash-bar__edit:focus-visible {
+  outline: none;
+  background: rgb(0 240 255 / 22%);
+}
+
+.dash-bar__edit--on,
+.dash-bar__edit--on:hover,
+.dash-bar__edit--on:focus-visible {
+  background: var(--moai-cta-fill);
+  color: var(--moai-cta-text);
+}
+
+.dash-bar__edit--on:focus-visible {
+  background: var(--moai-cta-edge);
+}
+
+.dash-icon {
+  flex: 0 0 auto;
+  width: 1.2em;
+  height: 1.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.dash-icon--map {
+  fill: currentColor;
+  stroke: none;
+  shape-rendering: crispEdges;
+}
+
+/*
+  狭い画面では余白を詰め、それでも入らなければ絵を省く。
+  絵だけでは何のボタンか分かりにくいので、文字だけでも入らないときの最後の手段にする。
+*/
+@container dash-bar (width < 78em) {
+  .dash-bar__tools { gap: 0.5rem; }
+  .dash-bar__group { gap: 0.25em; }
+
+  .dash-bar__button {
+    gap: 0.25em;
+    padding: 0 0.3em;
+    letter-spacing: 0;
+  }
+
+  .dash-bar__button .dash-icon { width: 1em; height: 1em; }
+}
+
+@container dash-bar (53em <= width < 63em) {
+  .dash-bar__button .dash-icon { display: none; }
+}
+
+@container dash-bar (width < 53em) {
+  .dash-bar__button { padding: 0 0.75em; }
+  .dash-bar__label { display: none; }
+}
+
+/* ─── 4. 編集モード ────────────────────────────────────────── */
+
+/* 指で長押ししても、文字の選択やメニューを出さない */
+.battle-dashboard__grid--editing {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 置き直したときだけ、新しい場所へすべらせる */
+.battle-dashboard__grid--editing .battle-panel {
+  transition:
+    left 200ms ease,
+    top 200ms ease,
+    width 200ms ease,
+    height 200ms ease;
+}
+
+.battle-dashboard__grid--resizing .battle-panel {
+  transition: none;
+}
+
+.battle-dashboard__grid--editing .battle-panel__body {
+  opacity: 0.4;
+}
+
+.battle-panel--dragging {
+  border-color: rgb(255 255 255 / 30%);
+}
+
+/* 編集中はパネル全体がつかめる */
+.battle-panel__grip {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.battle-panel__grip:active {
+  cursor: grabbing;
+}
+
+.battle-panel__grip:hover {
+  background: rgb(0 240 255 / 8%);
+}
+
+.battle-panel__grip:focus-visible {
+  outline: 2px solid var(--moai-accent);
+  outline-offset: -2px;
+}
+
+.battle-panel__remove {
+  position: absolute;
+  /* 大きさを変えるつまみの、広げた反応範囲より前に出す */
+  z-index: 2;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: max(1.75rem, 28px);
+  height: max(1.75rem, 28px);
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-bottom: 1px solid var(--battle-hairline);
+  border-left: 1px solid var(--battle-hairline);
+  background: var(--moai-bg);
+  color: var(--moai-text);
+  font-size: max(0.8rem, 12px);
+  cursor: pointer;
+}
+
+.battle-panel__remove:hover,
+.battle-panel__remove:focus-visible {
+  outline: none;
+  background: var(--battle-taken);
+  color: #000;
+}
+
+/* パネルの間をつかんで大きさを変える。見た目より広い範囲で反応させる */
+.dash-gutter {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+}
+
+.dash-gutter--row { cursor: col-resize; }
+.dash-gutter--column { cursor: row-resize; }
+
+.dash-gutter::before {
+  content: '';
+  position: absolute;
+}
+
+.dash-gutter { --gutter-reach: 0.25rem; }
+.dash-gutter--row::before { inset: 0 calc(-1 * var(--gutter-reach)); }
+.dash-gutter--column::before { inset: calc(-1 * var(--gutter-reach)) 0; }
+
+/* 指では、間隔（0.75rem）と合わせて 32px の幅でつかめるようにする */
+@media (pointer: coarse) {
+  .dash-gutter { --gutter-reach: calc((32px - 0.75rem) / 2); }
+}
+
+.dash-gutter::after {
+  content: '';
+  background: rgb(255 255 255 / 50%);
+}
+
+.dash-gutter--row::after {
+  width: 2px;
+  height: 2.5rem;
+}
+
+.dash-gutter--column::after {
+  width: 2.5rem;
+  height: 2px;
+}
+
+.dash-gutter:focus-visible {
+  outline: none;
+}
+
+.dash-gutter:hover::after,
+.dash-gutter:focus-visible::after,
+.dash-gutter--active::after {
+  background: var(--moai-accent);
+}
+
+.dash-gutter--row:hover::after,
+.dash-gutter--row:focus-visible::after,
+.dash-gutter--row.dash-gutter--active::after {
+  height: 100%;
+}
+
+.dash-gutter--column:hover::after,
+.dash-gutter--column:focus-visible::after,
+.dash-gutter--column.dash-gutter--active::after {
+  width: 100%;
+}
+
+/* ほかのパネルの端と線がそろったときの合図 */
+.dash-snap-guide {
+  position: absolute;
+  z-index: 1;
+  background: rgb(0 240 255 / 30%);
+  pointer-events: none;
+}
+
+.dash-drop-preview {
+  position: absolute;
+  z-index: 2;
+  border: 2px solid var(--moai-accent);
+  background: rgb(0 240 255 / 22%);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+/*
+  指やカーソルに付いてくる名札。
+  手前の余白（::before）が先に縮むので、右端に来ても画面の外へはみ出さない。
+*/
+.dash-drag-label {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.dash-drag-label::before {
+  content: '';
+  flex: 0 1 max(0px, var(--drag-x) + 0.75rem);
+}
+
+.dash-drag-label__text {
+  flex: 0 0 auto;
+  padding: 0.375rem 0.5rem;
+  background: var(--moai-accent);
+  color: #000;
+  font-family: var(--moai-font-mono);
+  font-size: max(0.7rem, 10px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.dash-drag-label--blocked .dash-drag-label__text {
+  background: #555555;
+  color: var(--moai-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .battle-dashboard__grid--editing .battle-panel {
+    transition: none;
+  }
+}
