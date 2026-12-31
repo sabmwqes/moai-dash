@@ -2,13 +2,16 @@
   HomeIntro.css
   - ゲームを開いた直後に1度だけ流れる、タイトル画面の立ち上がり。
   - 位置や大きさは変えず、clip-path と transform だけで見せる。終わった後のレイアウトには影響しない。
-  - 枠が左から開く → 「>」が通って題字が出る → START GAME が最後に埋まる、の順に進む。
+  - 画面いっぱいの題字（HomeOpening.css）が切り取られるのに合わせて始まり、
+    枠が左から開く → 「>」が通って題字が出る → START GAME が最後に埋まる、の順に進む。
 */
 @media (prefers-reduced-motion: no-preference) {
   .home-screen--intro {
+    /* 枠が組み上がり始める時刻。以降の開始時刻は、すべてここからの差で書く */
+    --intro-start: 1100ms;
     --intro-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     /* 「>」が横切る速さ。題字が出る縁と帯がずれないよう、両方で同じ値を使う */
-    --intro-sweep: 480ms cubic-bezier(0.35, 0.1, 0.65, 0.75) 240ms;
+    --intro-sweep: 480ms cubic-bezier(0.35, 0.1, 0.65, 0.75) calc(var(--intro-start) + 240ms);
     /* 「>」の腕の太さと、先端のとがり具合。題字の大きさに合わせる */
     --intro-arm: 0.95em;
     /* 枠の切り口の傾き */
@@ -26,32 +29,35 @@
   /* ─── 枠 ─── */
 
   .home-screen--intro .home-hero-title {
-    animation: home-intro-upper 460ms var(--intro-ease) 80ms backwards;
+    animation: home-intro-upper 460ms var(--intro-ease) calc(var(--intro-start) + 80ms)
+      backwards;
   }
 
   .home-screen--intro .menu-button {
     --intro-slant: 6rem;
 
-    animation: home-intro-upper 420ms var(--intro-ease) 200ms backwards;
+    animation: home-intro-upper 420ms var(--intro-ease) calc(var(--intro-start) + 200ms)
+      backwards;
   }
 
-  .home-screen--intro .menu-button:nth-child(2) { animation-delay: 250ms; }
+  .home-screen--intro .menu-button:nth-child(2) { animation-delay: calc(var(--intro-start) + 250ms); }
 
   .home-screen--intro .menu-button:nth-child(3) {
     animation-name: home-intro-lower;
-    animation-delay: 300ms;
+    animation-delay: calc(var(--intro-start) + 300ms);
   }
 
   .home-screen--intro .menu-button:nth-child(4) {
     animation-name: home-intro-lower;
-    animation-delay: 350ms;
+    animation-delay: calc(var(--intro-start) + 350ms);
   }
 
   /* 最後に、次に押すボタンへ目を向けさせる */
   .home-screen--intro .home-screen__left-button-section {
     --intro-slant: 5rem;
 
-    animation: home-intro-lower 420ms var(--intro-ease) 500ms backwards;
+    animation: home-intro-lower 420ms var(--intro-ease) calc(var(--intro-start) + 500ms)
+      backwards;
   }
 
   /* ─── 題字 ─── */
@@ -75,8 +81,8 @@
 
   /* 帯に引かれるように、1文字ずつ少し遅れて定位置に着く */
   .home-screen--intro .home-hero-title__letter {
-    animation: home-intro-letter 420ms var(--intro-ease) calc(330ms + var(--letter-index) * 28ms)
-      backwards;
+    animation: home-intro-letter 420ms var(--intro-ease)
+      calc(var(--intro-start) + 330ms + var(--letter-index) * 28ms) backwards;
   }
 
   /* ─── 枠の中の文字 ─── */
@@ -84,14 +90,15 @@
   .home-screen--intro .menu-button > span,
   .home-screen--intro .home-hero-title__lead,
   .home-screen--intro .home-hero-title__note {
-    animation: home-intro-slide 360ms var(--intro-ease) 340ms backwards;
+    animation: home-intro-slide 360ms var(--intro-ease) calc(var(--intro-start) + 340ms)
+      backwards;
   }
 
-  .home-screen--intro .menu-button:nth-child(2) > span { animation-delay: 390ms; }
-  .home-screen--intro .menu-button:nth-child(3) > span { animation-delay: 440ms; }
-  .home-screen--intro .menu-button:nth-child(4) > span { animation-delay: 490ms; }
-  .home-screen--intro .home-hero-title__lead { animation-delay: 560ms; }
-  .home-screen--intro .home-hero-title__note { animation-delay: 620ms; }
+  .home-screen--intro .menu-button:nth-child(2) > span { animation-delay: calc(var(--intro-start) + 390ms); }
+  .home-screen--intro .menu-button:nth-child(3) > span { animation-delay: calc(var(--intro-start) + 440ms); }
+  .home-screen--intro .menu-button:nth-child(4) > span { animation-delay: calc(var(--intro-start) + 490ms); }
+  .home-screen--intro .home-hero-title__lead { animation-delay: calc(var(--intro-start) + 560ms); }
+  .home-screen--intro .home-hero-title__note { animation-delay: calc(var(--intro-start) + 620ms); }
 }
 
 /* 上段は「\」、下段は「/」の切り口で開き、2段を合わせて「>」の形にする */

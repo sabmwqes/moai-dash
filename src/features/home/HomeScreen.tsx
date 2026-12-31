@@ -1,12 +1,13 @@
 import { HomeHeroTitle as HomeTitle } from './components/HomeTitle'
 import { HomeMenuButton } from './components/HomeMenuButton'
+import { HomeOpening } from './HomeOpening'
 import { utilityMenuItems } from './homeMenuData'
 import { useTitleFontsReady } from './useTitleFontsReady'
 import './HomeScreen.css'
 import './HomeIntro.css'
 
 type HomeScreenProps = {
-  /** ゲームを開いた直後だけ、枠が組み上がる動きを流す */
+  /** ゲームを開いた直後だけ、大きな題字から枠が組み上がる動きを流す */
   playIntro: boolean
   /** 切り替えの起点にするため、押したボタンの位置を渡す */
   onStartGame: (origin: DOMRect) => void
@@ -43,6 +44,8 @@ export function HomeScreen({ playIntro, onStartGame, onOpenEncyclopedia }: HomeS
           />
         ))}
       </section>
+
+      {playIntro && <HomeOpening />}
     </main>
   )
 }
