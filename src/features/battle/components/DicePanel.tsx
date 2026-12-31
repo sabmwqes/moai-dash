@@ -34,7 +34,7 @@ export function DicePanel({
   const pairings = dice.A !== null ? getAllPairings(dice) : []
 
   return (
-    <div className="battle-panel battle-panel--dice">
+    <div className="battle-dice">
       {/* Dice grid */}
       <div className="dice-grid">
         {DIE_IDS.map((id) => {

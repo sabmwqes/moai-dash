@@ -1,102 +1,62 @@
 /*
   BattleScreen.css
   ─────────────────────────────────────────────────────────────
+  戦闘画面の各パネルの「中身」。枠・見出し・配置は dashboard/BattleDashboard.css、
+  グラフは charts/charts.css にある。
   セクション構成はコンポーネントファイルの対応順に揃える。
 
-  1. BattleScreen       — grid レイアウト
-  2. Shared panel base  — .battle-panel 共通スタイル
+  1. 共通               — 中身の余白 / 重ねて表示するスクロールバー
+  2. BattleStatus       — 上のバーの進行状況
   3. BattleMainPanel    — アリーナ / 敵の配置 / キャラ / HP バー / 状態異常
   4. DiceSumPanel       — ヘッダー / テーブル行 / ホバー・アクティブ / 攻撃予測・凍結
   5. DicePanel / SkillPanel — ダイス / ペアリングボタン / スキル / ロールボタン
-  6. BattleLog          — ヘッダー / ログエントリ
-  7. BattleStatus       — ステータスバー
+  6. BattleLog          — 詳細表示の切り替え / ログエントリ
+  7. 簡略表示           — パネルが小さいときに、情報を減らして見せる
   ─────────────────────────────────────────────────────────────
 */
 
-/* ─── 1. BattleScreen ──────────────────────────────────────── */
+/* ─── 1. 共通 ──────────────────────────────────────────────── */
 
 /*
   整列と近接のルールは docs/style-design.md を参照。
-  パネルの内側の余白をそろえ、上下のパネルをまたいで左端・右端の線を通す。
+  左右の余白は全パネルで --battle-panel-padding にそろえ、パネルをまたいで左端・右端の線を通す。
 */
-.battle-screen {
-  --battle-panel-padding: 1rem;
-
-  display: grid;
-  grid-template-columns: 0.5fr 0.5fr;
-  grid-template-rows: 1fr;
-  gap: var(--moai-panel-gap);
-  width: 100%;
+.battle-main,
+.battle-dice,
+.battle-skills,
+.battle-log {
+  box-sizing: border-box;
   height: 100%;
-  color: var(--moai-text);
-  box-sizing: border-box;
+  padding: 0.75rem var(--battle-panel-padding);
 }
 
-/* 左右の列で段の比率を共有し、上段と下段の境目を同じ高さにそろえる */
-.battle-screen__left,
-.battle-screen__right {
-  display: grid;
-  grid-template-rows: minmax(0, 14fr) minmax(0, 11fr);
-  gap: var(--moai-panel-gap);
-  min-width: 0;
-  min-height: 0;
-}
-
-.battle-screen__right-bottom {
-  display: flex;
-  flex-direction: column;
-  gap: var(--moai-panel-gap);
-  min-height: 0;
-}
-
-/* ─── 2. Shared panel base ─────────────────────────────────── */
-
-.battle-panel {
-  border: 2px solid var(--moai-line);
-  background: rgb(0 0 0 / 76%);
-  box-sizing: border-box;
-  min-height: 0;
-  overflow: hidden;
-}
-
-/* Left panels */
-.battle-panel--main {
+.battle-main {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  padding: var(--battle-panel-padding);
 }
 
-.battle-panel--dice-sum {
+.dice-sum {
   display: flex;
   flex-direction: column;
-  padding: 0;
+  height: 100%;
 }
 
-/* Right panels */
-.battle-panel--dice {
+.battle-dice {
   display: flex;
   flex-direction: column;
-  padding: var(--battle-panel-padding);
   gap: 1rem;
 }
 
-.battle-panel--skills {
-  flex: 3;
+.battle-skills {
   display: flex;
-  flex-direction: row;
+  align-items: flex-start;
   gap: 0.5rem;
-  padding: 0.75rem var(--battle-panel-padding);
   overflow-x: auto;
 }
 
-.battle-panel--log {
-  flex: 6;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  padding: 0.5rem var(--battle-panel-padding) 0.75rem;
-  overflow: hidden;
+.battle-log {
+  padding-block: 0.25rem;
 }
 
 /* Scrollbar overlay — does not take up layout space */
@@ -126,8 +86,7 @@
 }
 
 .battle-log__entries {
-  flex: 1;
-  min-height: 0;
+  height: 100%;
 }
 
 .overlay-scroll-area__track {
@@ -172,52 +131,85 @@
   bottom: 0;
 }
 
+/* ─── 2. BattleStatus ──────────────────────────────────────── */
+
 /* 項目ごとに列の幅を固定し、桁が増えても隣の項目を動かさない */
-.battle-panel--status {
-  flex: 2;
+.battle-status {
+  flex: 1;
   display: grid;
-  grid-template-columns: repeat(3, 5.25rem) 1fr repeat(2, 5.25rem);
+  grid-template-columns: repeat(3, 6.5em) 1fr repeat(2, 6.5em);
   align-items: center;
-  padding: 0.5rem var(--battle-panel-padding);
-  font-family: 'IBM Plex Mono', 'Consolas', 'Courier New', monospace;
-  font-size: 0.82rem;
+  min-width: 0;
+  padding: 0 var(--battle-panel-padding);
+  font-family: var(--moai-font-mono);
+  font-size: max(0.82rem, 10px);
   letter-spacing: 0.05em;
   color: rgb(247 247 247 / 72%);
 }
 
+.status-item {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+/* GOLD・EXP は進行状況と離し、パネルの右側へ寄せる */
+.status-item--resource {
+  grid-column: 5;
+}
+
+.status-item--resource + .status-item {
+  grid-column: 6;
+}
+
+.status-item__label {
+  color: rgb(247 247 247 / 50%);
+}
+
+.status-item__value {
+  color: var(--moai-text);
+  font-weight: 600;
+}
 /* ─── 3. BattleMainPanel ───────────────────────────────────── */
 
 /*
   キャラクターの置き場所。先頭の敵をプレイヤーに最も近い右上へ置く。
   列の幅と段の高さを固定し、敵が減っても状態異常が増えても座標を動かさない。
   余った幅はすべてキャラクター同士の間隔に回す。
+  敵1段は「アイコン枠・名前・HPバー」の高さと、その下の状態異常の場所でできている。
+  VS とプレイヤーは、上段の敵の上端から下段の敵のHPバーの下端までの、上下の中央に置く。
 */
 .battle-main__arena {
+  /* アイコン枠 3.25 + 名前 1 + HPバー 1.305 + 間隔 0.25 × 2 */
+  --battle-enemy-height: 6.055rem;
+
   flex: 1;
   display: grid;
   grid-template-columns: repeat(2, 7rem) auto 7rem;
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, var(--battle-enemy-height) minmax(0, 1fr));
   grid-template-areas:
     'enemy-2 enemy-1 versus player'
-    'enemy-4 enemy-3 .      player';
+    '.       .       versus player'
+    'enemy-4 enemy-3 versus player'
+    '.       .       .      .';
+  align-items: start;
   justify-content: space-between;
   min-height: 0;
 }
 
 /* 敵が2体以下の戦闘は1段だけ使い、上下の中央に置く */
 .battle-main__arena--single-row {
-  grid-template-rows: 13rem;
+  grid-template-rows: auto;
   grid-template-areas: 'enemy-2 enemy-1 versus player';
   align-content: center;
 }
 
-/* 先頭の敵とプレイヤーの、アイコン枠の中心に高さを合わせる */
 .battle-main__versus {
   grid-area: versus;
-  height: 3.25rem;
+  align-self: center;
   font-family: var(--moai-font-display);
   font-size: 1.1rem;
-  line-height: 3.25rem;
+  line-height: 1;
   opacity: 0.4;
 }
 
@@ -235,6 +227,7 @@
 
 /* キャラクター1体分。アイコン枠・名前・メーター・状態異常の左端を1本の線にそろえる */
 .battle-char {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -245,7 +238,7 @@
 .battle-char--enemy-2 { grid-area: enemy-2; }
 .battle-char--enemy-3 { grid-area: enemy-3; }
 .battle-char--enemy-4 { grid-area: enemy-4; }
-.battle-char--player  { grid-area: player; }
+.battle-char--player  { grid-area: player; align-self: center; }
 
 /* 絵文字の余白は環境ごとに違うため、枠を基準にして左端をそろえる */
 .battle-char__portrait {
@@ -385,12 +378,17 @@
 /*
   状態異常。左から同じ幅の列に並べ、入りきらなければ次の行へ折り返して全部見せる。
   行が増えてもアイコンと数値の縦の線がそろう。
+  メーターの下に浮かせ、増えてもキャラクターの上下の位置を動かさない。
 */
 .status-effects {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   row-gap: 0.125rem;
-  margin: 0.125rem 0 0;
+  margin: 0.375rem 0 0;
   padding: 0;
   list-style: none;
 }
@@ -488,7 +486,7 @@
 /* Enemy actions — individual action units are arranged side by side */
 .dice-sum-row__enemy {
   flex: 1;
-  padding: 0.25rem 0.75rem;
+  padding: 0 0.75rem;
   font-size: 0.82rem;
   font-family: var(--moai-font-mono);
 }
@@ -734,7 +732,7 @@
 }
 
 /* Roll / Confirm / Continue button — pinned to bottom of dice panel */
-.battle-panel--dice .roll-btn {
+.battle-dice .roll-btn {
   margin-top: auto;
 }
 
@@ -823,17 +821,6 @@
 
 /* ─── 6. BattleLog ─────────────────────────────────────────── */
 
-.battle-log__header {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: space-between;
-  font-family: var(--moai-font-mono);
-  font-size: 0.65rem;
-  letter-spacing: 0.08em;
-  color: rgb(247 247 247 / 40%);
-}
-
 .battle-log__toggle {
   padding: 0.125rem 0.375rem;
   border: 1px solid rgb(255 255 255 / 40%);
@@ -894,28 +881,119 @@
   width: 1.125rem;
 }
 
-/* ─── 7. BattleStatus ──────────────────────────────────────── */
+/* ─── 7. 簡略表示 ──────────────────────────────────────────── */
 
-.status-item {
-  display: flex;
-  gap: 0.25rem;
-  align-items: center;
+/*
+  パネルが小さいときの表示。data-density は dashboard/panelFit.ts で決まる。
+  メインパネルは敵の名前を省き、敵と自分を1段に並べる。
+*/
+[data-density='compact'] .battle-main {
+  position: relative;
+  padding-block: 0.375rem 0.5rem;
 }
 
-/* GOLD・EXP は進行状況と離し、パネルの右側へ寄せる */
-.status-item--resource {
-  grid-column: 5;
+[data-density='compact'] .battle-main__arena {
+  grid-template-columns: repeat(5, 4.5rem);
+  grid-template-rows: auto;
+  grid-template-areas: 'enemy-4 enemy-3 enemy-2 enemy-1 player';
+  align-content: start;
 }
 
-.status-item--resource + .status-item {
-  grid-column: 6;
+[data-density='compact'] .battle-main__arena[data-enemy-count='3'] {
+  grid-template-columns: repeat(4, 4.5rem);
+  grid-template-areas: 'enemy-3 enemy-2 enemy-1 player';
 }
 
-.status-item__label {
-  color: rgb(247 247 247 / 50%);
+[data-density='compact'] .battle-main__arena[data-enemy-count='2'] {
+  grid-template-columns: repeat(3, 4.5rem);
+  grid-template-areas: 'enemy-2 enemy-1 player';
 }
 
-.status-item__value {
-  color: var(--moai-text);
-  font-weight: 600;
+[data-density='compact'] .battle-main__arena[data-enemy-count='1'] {
+  grid-template-columns: repeat(2, 4.5rem);
+  grid-template-areas: 'enemy-1 player';
+}
+
+[data-density='compact'] .battle-main__versus,
+[data-density='compact'] .battle-char__target .battle-char__name-text {
+  display: none;
+}
+
+/*
+  説明は、MP メーターがない分だけ空いている敵の下に置く。
+  自分の列は下まで空けておき、状態異常が増えても重ならないようにする。
+*/
+[data-density='compact'] .battle-main__info {
+  position: absolute;
+  right: calc(var(--battle-panel-padding) + 5.25rem);
+  bottom: 0.5rem;
+  left: var(--battle-panel-padding);
+  height: auto;
+  background: var(--moai-bg);
+  pointer-events: none;
+}
+
+/* 列は、2桁の数値でも隣と重ならない幅にする。右の余白に少しはみ出すが、左端の線は保つ */
+[data-density='compact'] .status-effects {
+  right: calc(var(--battle-panel-padding) * -0.75);
+  row-gap: 0;
+  margin-top: 0.25rem;
+}
+
+[data-density='compact'] .status-effect {
+  gap: 0.0625rem;
+  font-size: 0.6rem;
+  line-height: 1.2;
+}
+
+[data-density='compact'] .status-effect__icon {
+  flex-basis: 0.8125rem;
+}
+
+[data-density='compact'] .battle-char--player {
+  align-self: start;
+}
+
+[data-density='compact'] .battle-char__portrait {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+[data-density='compact'] .battle-char .char-icon--lg {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 1.75rem;
+}
+
+/* 識別マーカー（自分は YOU）を、アイコン枠の右上に置く */
+[data-density='compact'] .battle-char__name {
+  position: absolute;
+  top: 0;
+  left: 2.625rem;
+}
+
+[data-density='compact'] .battle-char__target-label {
+  padding: 0.125rem;
+  font-size: 0.5rem;
+}
+
+[data-density='compact'] .battle-dice {
+  gap: 0.625rem;
+  padding-block: 0.5rem;
+}
+
+/* A〜D は、ダイスの四隅の印と色で見分ける */
+[data-density='compact'] .die__label {
+  display: none;
+}
+
+[data-density='compact'] .die {
+  width: 3rem;
+  height: 3rem;
+  font-size: 1.4rem;
+}
+
+[data-density='compact'] .roll-btn {
+  padding-block: 0.4375rem;
+  font-size: 1.2rem;
 }

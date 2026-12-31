@@ -1,0 +1,372 @@
+/*
+  charts.css
+  ─────────────────────────────────────────────────────────────
+  1. 共通       — 余白 / 目盛り / 凡例 / 指しているターンの値
+  2. HP TREND
+  3. DAMAGE
+  4. FORECAST
+  5. ROLLS
+  ─────────────────────────────────────────────────────────────
+  位置と長さはすべて % で決め、パネルの大きさが変わってもそのまま追従させる。
+  目盛りの線は暗く細く、データだけを高彩度の色で見せる。
+*/
+
+/* ─── 1. 共通 ──────────────────────────────────────────────── */
+
+.chart {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 0.75rem var(--battle-panel-padding) 0.5rem;
+  font-family: var(--moai-font-mono);
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.chart__plot {
+  position: relative;
+  height: 100%;
+}
+
+/* いちばん上の目盛りの数字が、見出しに隠れないようにする */
+.hp-trend {
+  padding-top: 1.25rem;
+}
+
+.chart__gridline {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-bottom: 1px solid var(--battle-hairline);
+}
+
+/* 目盛りの数字は線のすぐ上、パネルの左端の線にそろえる */
+.chart__tick {
+  position: absolute;
+  bottom: 0.1875rem;
+  left: 0;
+  color: var(--battle-muted);
+}
+
+.chart__axis-label {
+  padding-top: 0.375rem;
+  color: var(--battle-muted);
+  text-align: center;
+}
+
+.chart-legend {
+  display: flex;
+  gap: 0.75rem;
+  letter-spacing: 0.05em;
+}
+
+.chart-legend__item {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.chart-legend__item::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+.chart-legend__item--dealt::before { background: var(--battle-dealt); }
+.chart-legend__item--taken::before { background: var(--battle-taken); }
+
+.chart-legend__item--average::before {
+  height: 2px;
+  background: var(--moai-text);
+}
+
+.chart-tooltip {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0.5rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--moai-line);
+  background: var(--moai-bg);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.chart-tooltip--left { transform: translateX(calc(-100% - 1rem)); }
+
+.chart-tooltip__title {
+  color: var(--battle-muted);
+}
+
+.chart-tooltip__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* ─── 2. HP TREND ──────────────────────────────────────────── */
+
+/* 左に目盛りの数字、右に線の先の記号の場所を空ける */
+.hp-trend__data {
+  position: absolute;
+  inset: 0 5.5rem 0 1.75rem;
+}
+
+.hp-trend__lines {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.hp-trend__lines polyline {
+  fill: none;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.hp-trend__area {
+  fill: rgb(247 247 247 / 10%);
+}
+
+.hp-trend__cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgb(255 255 255 / 50%);
+}
+
+.hp-trend__hit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transform: translateX(-50%);
+}
+
+.hp-trend__ends {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  margin-left: 0.375rem;
+}
+
+.hp-trend__end {
+  position: absolute;
+  transform: translateY(50%);
+}
+
+/* ─── 3. DAMAGE ────────────────────────────────────────────── */
+
+.damage-chart {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  /* 最大の棒の外側に、数値を置く場所を残す */
+  padding-top: 1.25rem;
+}
+
+.damage-chart__slot {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+  min-width: 0;
+}
+
+/* 上段（与えたダメージ）の下端に重ねる */
+.damage-chart__baseline {
+  position: absolute;
+  grid-row: 1 / 2;
+  right: var(--battle-panel-padding);
+  bottom: 0;
+  left: var(--battle-panel-padding);
+  border-bottom: 1px solid rgb(255 255 255 / 40%);
+}
+
+.damage-chart__bar {
+  display: flex;
+  justify-content: center;
+}
+
+.damage-chart__bar--dealt { align-items: flex-end; }
+.damage-chart__bar--taken { align-items: flex-start; }
+
+.damage-chart__fill {
+  position: relative;
+  width: 60%;
+  max-width: 1.25rem;
+}
+
+.damage-chart__bar--dealt .damage-chart__fill { background: var(--battle-dealt); }
+.damage-chart__bar--taken .damage-chart__fill { background: var(--battle-taken); }
+
+.damage-chart__value {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.damage-chart__bar--dealt .damage-chart__value { bottom: calc(100% + 0.1875rem); }
+.damage-chart__bar--taken .damage-chart__value { top: calc(100% + 0.1875rem); }
+
+.damage-chart .chart__axis-label { padding-top: 1.125rem; }
+
+.damage-chart__slot--labeled .chart__axis-label {
+  color: var(--moai-text);
+}
+
+/* ─── 4. FORECAST ──────────────────────────────────────────── */
+
+.forecast {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  height: 100%;
+  font-family: var(--moai-font-mono);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* 中央の出目を軸に、左右の棒が外へ伸びる */
+.forecast__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2ch 3.5rem 2ch minmax(0, 1fr);
+  column-gap: 0.5rem;
+  align-items: center;
+  min-height: 0;
+  padding: 0 var(--battle-panel-padding);
+  border: 0;
+  border-bottom: 1px solid var(--battle-hairline);
+  background: transparent;
+  color: var(--moai-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.forecast__row:last-child {
+  border-bottom: 0;
+}
+
+.forecast__row:disabled {
+  color: rgb(247 247 247 / 32%);
+  cursor: default;
+}
+
+.forecast__row--active {
+  background: rgb(0 240 255 / 14%);
+}
+
+.forecast__row:focus-visible {
+  outline: 1px solid var(--moai-accent);
+  outline-offset: -1px;
+}
+
+.forecast__track {
+  display: flex;
+  height: 0.625rem;
+}
+
+.forecast__track--taken {
+  justify-content: flex-end;
+}
+
+.forecast__bar {
+  background: var(--battle-dealt);
+  transition: width 200ms ease;
+}
+
+.forecast__track--taken .forecast__bar {
+  background: var(--battle-taken);
+}
+
+.forecast__value {
+  text-align: right;
+}
+
+.forecast__value--dealt {
+  text-align: left;
+}
+
+.forecast__sums {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0.25rem;
+  place-items: center;
+  font-family: var(--moai-font-display);
+  font-weight: 700;
+}
+
+.forecast__separator {
+  font-family: var(--moai-font-mono);
+  font-weight: 400;
+  opacity: 0.45;
+}
+
+/* 棒のすぐ上に浮かせる。棒の高さの半分 0.3125rem + 間隔 0.1875rem */
+.forecast__notes {
+  position: absolute;
+  bottom: calc(50% + 0.5rem);
+  display: flex;
+  gap: 0.25rem;
+  font-size: 0.6rem;
+}
+
+.forecast__notes--taken { left: var(--battle-panel-padding); }
+.forecast__notes--dealt { right: var(--battle-panel-padding); }
+
+.forecast__fatal {
+  padding: 0 0.1875rem;
+  background: var(--battle-taken);
+  color: #000;
+  font-weight: 700;
+}
+
+/* ─── 5. ROLLS ─────────────────────────────────────────────── */
+
+.rolls-chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding-top: 1.25rem;
+}
+
+.rolls-chart__slot {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rolls-chart__plot {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: 1px solid rgb(255 255 255 / 40%);
+}
+
+.rolls-chart__fill {
+  position: relative;
+  width: 60%;
+  max-width: 1.25rem;
+  background: var(--moai-accent);
+}
+
+.rolls-chart__value {
+  position: absolute;
+  bottom: calc(100% + 0.1875rem);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.rolls-chart__average {
+  position: absolute;
+  right: 10%;
+  left: 10%;
+  height: 2px;
+  background: var(--moai-text);
+}

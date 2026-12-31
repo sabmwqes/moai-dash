@@ -8,7 +8,7 @@ type Props = {
 
 export function BattleStatus({ gold, exp, turnNumber, battleNumber, floorNumber }: Props) {
   return (
-    <div className="battle-panel battle-panel--status">
+    <div className="battle-status">
       <div className="status-item">
         <span className="status-item__label">FLOOR</span>
         <span className="status-item__value">{floorNumber}</span>

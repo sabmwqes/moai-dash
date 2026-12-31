@@ -1,17 +1,33 @@
 import { useReducer, useCallback, useState } from 'react'
-import type { DicePairing } from '../../types/game'
-import { battleReducer } from './battleReducer'
+import type { DicePairing, TurnPhase } from '../../types/game'
+import { forecastPairings } from './battleForecast'
 import { createInitialBattle } from './battleSetup'
+import { monitorBattle, monitoredBattleReducer } from './battleTelemetry'
 import { planPlayerAttacks } from './battleTurn'
 import { computeSums, resolveTargetIndex } from './battleUtils'
 
+import { DamageLegend, DamagePanel } from './charts/DamagePanel'
+import { ForecastLegend, ForecastPanel } from './charts/ForecastPanel'
+import { HpTrendPanel } from './charts/HpTrendPanel'
+import { RollsLegend, RollsPanel } from './charts/RollsPanel'
 import { BattleMainPanel } from './components/BattleMainPanel'
 import { DiceSumPanel } from './components/DiceSumPanel'
 import { DicePanel } from './components/DicePanel'
 import { SkillPanel } from './components/SkillPanel'
-import { BattleLog } from './components/BattleLog'
+import { BattleLog, VerboseToggle } from './components/BattleLog'
 import { BattleStatus } from './components/BattleStatus'
+import { BattleDashboard } from './dashboard/BattleDashboard'
 import './BattleScreen.css'
+import './BattleIntro.css'
+import './charts/charts.css'
+
+const PHASE_HINTS: Record<TurnPhase, string> = {
+  rolling: 'ROLL THE DICE',
+  pairing: 'CHOOSE A PAIR',
+  resolving: '',
+  victory: 'VICTORY',
+  defeat: 'DEFEAT',
+}
 
 // ─── Component ───────────────────────────────────────────────
 
@@ -20,7 +36,11 @@ type Props = {
 }
 
 export function BattleScreen({ onExit }: Props) {
-  const [state, dispatch] = useReducer(battleReducer, undefined, () => createInitialBattle())
+  const [{ battle: state, samples }, dispatch] = useReducer(
+    monitoredBattleReducer,
+    undefined,
+    () => monitorBattle(createInitialBattle()),
+  )
   const [hoveredPairing, setHoveredPairing] = useState<DicePairing | null>(null)
 
   const handleRoll = useCallback(() => dispatch({ type: 'roll_dice' }), [])
@@ -53,57 +73,96 @@ export function BattleScreen({ onExit }: Props) {
   const previewPairing = state.phase === 'pairing' ? hoveredPairing ?? state.selectedPairing : null
 
   return (
-    <div className="battle-screen">
-      {/* --- Left column --- */}
-      <div className="battle-screen__left">
-        <BattleMainPanel
-          player={state.player}
-          enemies={state.enemies}
-          targetIndex={targetIndex}
-          canSelectTarget={canSelectTarget}
-          onSelectTarget={handleSelectTarget}
+    <BattleDashboard
+      status={
+        <BattleStatus
+          gold={state.gold}
+          exp={state.exp}
+          turnNumber={state.turnNumber}
+          battleNumber={state.battleNumber}
+          floorNumber={state.floorNumber}
         />
-        <DiceSumPanel
-          placedActions={state.placedActions}
-          frozenSums={state.frozenSums}
-          previewAttacks={previewPairing ? planPlayerAttacks(state, previewPairing) : []}
-          previewSums={previewPairing ? computeSums(state.player.dice, previewPairing) : []}
-          isHovering={hoveredPairing !== null}
-        />
-      </div>
-
-      {/* --- Right column --- */}
-      <div className="battle-screen__right">
-        <DicePanel
-          dice={state.player.dice}
-          phase={state.phase}
-          selectedPairing={state.selectedPairing}
-          onRoll={handleRoll}
-          onSelectPairing={handleSelectPairing}
-          onConfirm={handleConfirm}
-          onExit={onExit}
-          onHoverPairing={setHoveredPairing}
-        />
-        <div className="battle-screen__right-bottom">
-          <SkillPanel
-            skills={state.player.skills}
-            currentMp={state.player.currentMp}
-            onUseSkill={handleUseSkill}
-          />
-          <BattleLog
-            log={state.log}
-            isVerbose={state.verboseLog}
-            onToggleVerbose={handleToggleVerbose}
-          />
-          <BattleStatus
-            gold={state.gold}
-            exp={state.exp}
-            turnNumber={state.turnNumber}
-            battleNumber={state.battleNumber}
-            floorNumber={state.floorNumber}
-          />
-        </div>
-      </div>
-    </div>
+      }
+      panels={{
+        battle: {
+          body: (
+            <BattleMainPanel
+              player={state.player}
+              enemies={state.enemies}
+              targetIndex={targetIndex}
+              canSelectTarget={canSelectTarget}
+              onSelectTarget={handleSelectTarget}
+            />
+          ),
+        },
+        actions: {
+          body: (
+            <DiceSumPanel
+              placedActions={state.placedActions}
+              frozenSums={state.frozenSums}
+              previewAttacks={previewPairing ? planPlayerAttacks(state, previewPairing) : []}
+              previewSums={previewPairing ? computeSums(state.player.dice, previewPairing) : []}
+              isHovering={hoveredPairing !== null}
+            />
+          ),
+        },
+        dice: {
+          aside: <span className="battle-panel__note">{PHASE_HINTS[state.phase]}</span>,
+          body: (
+            <DicePanel
+              dice={state.player.dice}
+              phase={state.phase}
+              selectedPairing={state.selectedPairing}
+              onRoll={handleRoll}
+              onSelectPairing={handleSelectPairing}
+              onConfirm={handleConfirm}
+              onExit={onExit}
+              onHoverPairing={setHoveredPairing}
+            />
+          ),
+        },
+        hp_trend: {
+          body: (
+            <HpTrendPanel
+              samples={samples}
+              maxHp={Math.max(state.player.maxHp, ...state.enemies.map((enemy) => enemy.data.hp))}
+            />
+          ),
+        },
+        damage: {
+          aside: <DamageLegend />,
+          body: <DamagePanel samples={samples} />,
+        },
+        forecast: {
+          aside: <ForecastLegend />,
+          body: (
+            <ForecastPanel
+              forecasts={forecastPairings(state)}
+              selectedPairing={state.selectedPairing}
+              hoveredPairing={hoveredPairing}
+              onSelectPairing={handleSelectPairing}
+              onHoverPairing={setHoveredPairing}
+            />
+          ),
+        },
+        rolls: {
+          aside: <RollsLegend />,
+          body: <RollsPanel samples={samples} />,
+        },
+        log: {
+          aside: <VerboseToggle isVerbose={state.verboseLog} onToggle={handleToggleVerbose} />,
+          body: <BattleLog log={state.log} isVerbose={state.verboseLog} />,
+        },
+        skills: {
+          body: (
+            <SkillPanel
+              skills={state.player.skills}
+              currentMp={state.player.currentMp}
+              onUseSkill={handleUseSkill}
+            />
+          ),
+        },
+      }}
+    />
   )
 }
