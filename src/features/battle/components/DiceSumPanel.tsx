@@ -23,7 +23,7 @@ export function DiceSumPanel({
   isHovering,
 }: Props) {
   return (
-    <div className="battle-panel battle-panel--dice-sum">
+    <div className="dice-sum">
       {/* Header: ENEMY ACTION | SUM | MY ACTION */}
       <div className="dice-sum-header">
         <div className="dice-sum-header__enemy">ENEMY ACTION</div>

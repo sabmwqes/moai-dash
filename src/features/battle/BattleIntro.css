@@ -7,37 +7,28 @@
 @media (prefers-reduced-motion: no-preference) {
   .battle-screen {
     --intro-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-    /* パネルの切り口の傾き。帯の「>」と角度をそろえる */
-    --intro-slant: 12rem;
   }
 
   /* ─── パネルの枠 ─── */
 
+  /*
+    配置は自由に変えられるため、向き・切り口・開始時間は、パネルの位置から計算して渡す
+    （dashboard/BattleDashboard.tsx の getIntroStyle）。
+  */
   .battle-screen .battle-panel {
-    animation: battle-intro-upper 420ms var(--intro-ease) 120ms backwards;
+    animation: battle-intro-panel 420ms var(--intro-ease) var(--intro-delay) backwards;
   }
 
-  .battle-screen .battle-panel--dice-sum {
-    animation-name: battle-intro-lower;
+  /* 編集中に足したパネルは、待たせずにすぐ出す */
+  .battle-screen .battle-dashboard__grid--editing .battle-panel {
+    animation-delay: 0ms;
   }
 
-  .battle-screen .battle-panel--dice {
-    animation-delay: 240ms;
-  }
+  .battle-screen .dash-bar {
+    --intro-upper: 1;
+    --intro-slant: 1rem;
 
-  .battle-screen .battle-screen__right-bottom .battle-panel {
-    --intro-slant: 4rem;
-
-    animation-name: battle-intro-lower;
-    animation-delay: 240ms;
-  }
-
-  .battle-screen .battle-screen__right-bottom .battle-panel--log {
-    animation-delay: 290ms;
-  }
-
-  .battle-screen .battle-screen__right-bottom .battle-panel--status {
-    animation-delay: 340ms;
+    animation: battle-intro-panel 420ms var(--intro-ease) 80ms backwards;
   }
 
   /* ─── キャラクター ─── */
@@ -95,30 +86,34 @@
 
   /* 最後に、次に押すボタンへ目を向けさせる */
   .battle-screen .roll-btn {
+    --intro-upper: 1;
     --intro-slant: 1.5rem;
 
-    animation: battle-intro-upper 360ms var(--intro-ease) 540ms backwards;
+    animation: battle-intro-panel 360ms var(--intro-ease) 540ms backwards;
   }
 }
 
-/* 上段は「\」、下段は「/」の切り口で開き、2段を合わせて「>」の形にする */
-@keyframes battle-intro-upper {
+/*
+  画面の上半分（--intro-upper: 1）は「\」、下半分（0）は「/」の切り口で開き、
+  全体を合わせて「>」の形にする。
+*/
+@keyframes battle-intro-panel {
   from {
-    clip-path: polygon(-1px 0, calc(0% - var(--intro-slant)) 0, -1px 100%, -1px 100%);
+    clip-path: polygon(
+      -1px 0,
+      calc(0% - var(--intro-slant) * var(--intro-upper)) 0,
+      calc(0% - var(--intro-slant) * (1 - var(--intro-upper))) 100%,
+      -1px 100%
+    );
   }
 
   to {
-    clip-path: polygon(0 0, 100% 0, calc(100% + var(--intro-slant)) 100%, 0 100%);
-  }
-}
-
-@keyframes battle-intro-lower {
-  from {
-    clip-path: polygon(-1px 0, -1px 0, calc(0% - var(--intro-slant)) 100%, -1px 100%);
-  }
-
-  to {
-    clip-path: polygon(0 0, calc(100% + var(--intro-slant)) 0, 100% 100%, 0 100%);
+    clip-path: polygon(
+      0 0,
+      calc(100% + var(--intro-slant) * (1 - var(--intro-upper))) 0,
+      calc(100% + var(--intro-slant) * var(--intro-upper)) 100%,
+      0 100%
+    );
   }
 }
 
