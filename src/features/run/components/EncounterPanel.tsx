@@ -13,7 +13,8 @@ export function EncounterPanel({ encounter, onSelect }: Props) {
   const { gold, exp } = sumRewards(encounter)
 
   return (
-    <section className="encounter-panel">
+    <section className={`encounter-panel${encounter.isRare ? ' encounter-panel--rare' : ''}`}>
+      {encounter.isRare && <span className="encounter-panel__rare-label">RARE</span>}
       <ul className="encounter-panel__enemies">
         {encounter.enemies.map((enemy, index) => (
           <EnemyRow enemy={enemy} key={index} />

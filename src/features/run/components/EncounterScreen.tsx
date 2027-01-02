@@ -8,7 +8,7 @@ type Props = {
   onSelect: (index: number) => void
 }
 
-/** 次に戦う敵を選ぶ画面。候補を左右に並べ、下に自分の状態を出す。 */
+/** 次に戦う敵を選ぶ画面。候補を横に並べ、下に自分の状態を出す。 */
 export function EncounterScreen({ run, onSelect }: Props) {
   const isBoss = isBossBattle(run.floorNumber, run.battleNumber)
 

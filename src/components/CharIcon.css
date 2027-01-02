@@ -74,4 +74,7 @@
   filter: sepia(1) saturate(5) hue-rotate(80deg) brightness(0.9);
 }
 
-
+/* Gold tint — bright yellow gold */
+.char-icon__layer--gold-tint {
+  filter: sepia(1) saturate(6) hue-rotate(5deg) brightness(1.25);
+}

@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { BattleState, RunState } from '../../types/game'
 import { FLOORS } from '../../data/floors'
 import { createInitialBattle } from '../battle/battleSetup'
 import { createEnemyInstance } from '../battle/battleUtils'
 import { runReducer } from './runReducer'
 import { createInitialRun, drawCandidates, getBattleCount, isBossBattle } from './runSetup'
+
+afterEach(() => vi.restoreAllMocks())
 
 /** 選んだ戦闘に、指定した状態で勝った（または負けた）結果を作る */
 function finishBattle(run: RunState, overrides: Partial<BattleState> = {}): BattleState {
@@ -18,17 +20,17 @@ function winNext(run: RunState): RunState {
 }
 
 describe('連戦の進行', () => {
-  it('1フロア1戦目の、2つの候補を選ぶところから始まる', () => {
+  it('1フロア1戦目の、3つの違う候補を選ぶところから始まる', () => {
     const run = createInitialRun()
 
     expect(run).toMatchObject({ phase: 'encounter', floorNumber: 1, battleNumber: 1, encounter: null })
-    expect(run.candidates).toHaveLength(2)
-    expect(run.candidates[0]).not.toEqual(run.candidates[1])
+    expect(run.candidates).toHaveLength(3)
+    expect(new Set(run.candidates.map((candidate) => JSON.stringify(candidate))).size).toBe(3)
   })
 
   it('選んだ候補と戦い、候補にない番号や戦闘中の選択は無視する', () => {
     const run = createInitialRun()
-    expect(runReducer(run, { type: 'select_encounter', index: 2 })).toBe(run)
+    expect(runReducer(run, { type: 'select_encounter', index: 3 })).toBe(run)
 
     const selected = runReducer(run, { type: 'select_encounter', index: 1 })
     expect(selected.phase).toBe('battle')
@@ -83,16 +85,34 @@ describe('連戦の進行', () => {
   })
 })
 
+describe('レア枠', () => {
+  it('抽選に当たったときだけ、候補の1つがレア枠に置き換わる', () => {
+    const random = vi.spyOn(Math, 'random')
+
+    random.mockReturnValue(0)
+    const hit = drawCandidates(1, 1)
+    expect(hit.map(({ isRare }) => isRare)).toEqual([true, false, false])
+
+    random.mockReturnValue(0.99)
+    expect(drawCandidates(1, 1).some(({ isRare }) => isRare)).toBe(false)
+  })
+
+  it('ボス戦には出ない', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    expect(drawCandidates(1, getBattleCount(1)).map(({ isRare }) => isRare)).toEqual([false])
+  })
+})
+
 describe('フロアのデータ', () => {
-  it('どのフロアも3戦とボスで、候補を2つ出せて、敵は1〜4体', () => {
+  it('どのフロアも3戦とボスで、候補を3つ出せて、敵は1〜4体', () => {
     FLOORS.forEach(({ battles, boss }, index) => {
       expect(battles).toHaveLength(3)
-      for (const lineups of battles) expect(lineups.length).toBeGreaterThanOrEqual(2)
-      for (const lineup of [...battles.flat(), boss]) {
+      for (const { lineups } of battles) expect(lineups.length).toBeGreaterThanOrEqual(3)
+      for (const lineup of [...battles.flatMap(({ lineups, rare }) => [...lineups, rare]), boss]) {
         expect(lineup.length).toBeGreaterThanOrEqual(1)
         expect(lineup.length).toBeLessThanOrEqual(4)
       }
-      expect(drawCandidates(index + 1, 1)).toHaveLength(2)
+      expect(drawCandidates(index + 1, 1)).toHaveLength(3)
     })
   })
 })

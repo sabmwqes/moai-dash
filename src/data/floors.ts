@@ -3,15 +3,22 @@ import { ENEMY_REGISTRY, type EnemyId } from './enemies'
 // ─────────────────────────────────────────────────────────────────────────────
 // Floors — フロアごとの戦闘と、敵編成の候補
 //
-// battles の並びが戦う順番で、1つの戦闘につき lineups から2つを抽選して候補にする。
+// battles の並びが戦う順番で、1つの戦闘につき lineups から3つを抽選して候補にする。
+// たまに、そのうちの1つが rare（少し強く、報酬の多い編成）に置き換わる。
 // 最後の boss だけは候補がなく、必ずこの編成と戦う。
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** 並びの先頭が、プレイヤーに最も近い敵になる（1〜4体） */
 type Lineup = EnemyId[]
 
+type BattleDef = {
+  /** ふつうの候補。抽選で3つ選ぶので、3つ以上を書く */
+  lineups: Lineup[]
+  rare: Lineup
+}
+
 export type FloorDef = {
-  battles: Lineup[][]
+  battles: BattleDef[]
   boss: Lineup
 }
 
@@ -19,9 +26,28 @@ export type FloorDef = {
 export const FLOORS: FloorDef[] = [
   {
     battles: [
-      [['red_moai'], ['blue_moai']],
-      [['red_moai', 'red_moai'], ['blue_moai', 'red_moai'], ['blue_moai', 'blue_moai']],
-      [['red_moai', 'red_moai'], ['blue_moai', 'blue_moai'], ['red_moai', 'blue_moai', 'red_moai']],
+      {
+        lineups: [['red_moai'], ['blue_moai'], ['green_moai']],
+        rare: ['golden_moai'],
+      },
+      {
+        lineups: [
+          ['red_moai', 'red_moai'],
+          ['blue_moai', 'red_moai'],
+          ['green_moai', 'red_moai'],
+          ['blue_moai', 'green_moai'],
+        ],
+        rare: ['golden_moai'],
+      },
+      {
+        lineups: [
+          ['red_moai', 'red_moai'],
+          ['blue_moai', 'blue_moai'],
+          ['green_moai', 'green_moai'],
+          ['red_moai', 'blue_moai', 'red_moai'],
+        ],
+        rare: ['golden_moai'],
+      },
     ],
     boss: ['big_moai'],
   },

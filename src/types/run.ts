@@ -13,6 +13,8 @@ export type RunPhase =
 /** 1回の戦闘の敵編成。並びの先頭が、プレイヤーに最も近い敵になる（1〜4体）。 */
 export type Encounter = {
   enemies: EnemyData[]
+  /** たまに出る、少し強くて報酬の多い編成 */
+  isRare: boolean
 }
 
 /** 戦闘をまたいで持ち越すもの */
