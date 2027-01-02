@@ -8,12 +8,19 @@ import './App.css'
 
 function App() {
   const [page, setPage] = useState<PageId>('home')
+  // タイトル画面の立ち上がりは、ほかの画面から戻ったときには流さない
+  const [hasLeftHome, setHasLeftHome] = useState(false)
   // 戦闘画面への切り替え中だけ、起点になるボタンの位置を持つ
   const [dashOrigin, setDashOrigin] = useState<DOMRect | null>(null)
 
+  const leaveHome = (nextPage: PageId) => {
+    setHasLeftHome(true)
+    setPage(nextPage)
+  }
+
   const handleStartGame = (origin: DOMRect) => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setPage('battle')
+      leaveHome('battle')
       return
     }
     setDashOrigin(origin)
@@ -23,8 +30,9 @@ function App() {
     <div className="app-viewport">
       {page === 'home' && (
         <HomeScreen
+          playIntro={!hasLeftHome}
           onStartGame={handleStartGame}
-          onOpenEncyclopedia={() => setPage('encyclopedia')}
+          onOpenEncyclopedia={() => leaveHome('encyclopedia')}
         />
       )}
       {page === 'battle' && <BattleScreen onExit={() => setPage('home')} />}
@@ -32,7 +40,7 @@ function App() {
       {dashOrigin && (
         <DashTransition
           origin={dashOrigin}
-          onCovered={() => setPage('battle')}
+          onCovered={() => leaveHome('battle')}
           onFinished={() => setDashOrigin(null)}
         />
       )}

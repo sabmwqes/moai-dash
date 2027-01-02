@@ -1,0 +1,243 @@
+/*
+  HomeOpening.css
+  - ゲームを開いた直後の、画面いっぱいの「MOAI DASH」。後ろに暗い🗿を大きく置く。
+  - 動く形は DashTransition.css と同じ「>」型の6点でつくる。
+  - 流れ（ms）
+       0- 250  端末風のカーソルが点滅する（書体の読み込みを待つ間は、点いたまま止まる）
+     240- 700  水色の帯が横切り、通ったところに題字と🗿が現れる
+     240- 900  2つの語が左右から寄ってきて、両端がそろう
+    1060-1440  細い線が横切って題字を切り取り、後ろで枠が組み上がり始める（HomeIntro.css）
+*/
+.home-opening {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-opening {
+    /* 「>」の先端の深さ。画面の高さに比例させ、どの画面比でも角度を変えない */
+    --opening-tip: 24dvh;
+    --opening-band: 34vw;
+    /* 帯と、その下に隠す題字の縁は、必ず同じ値で動かす */
+    --opening-sweep: 460ms cubic-bezier(0.45, 0.1, 0.35, 1) 240ms;
+    --opening-cut: 380ms cubic-bezier(0.5, 0, 0.6, 0.8) 1060ms;
+
+    position: fixed;
+    z-index: 5;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .home-opening__stage,
+  .home-opening__reveal,
+  .home-opening__line {
+    position: absolute;
+    inset: 0;
+  }
+}
+
+/* ─── カーソル ─────────────────────────────────────────────── */
+
+.home-opening__prompt {
+  position: absolute;
+  top: 50%;
+  left: 1.25rem;
+  font-family: var(--moai-font-mono);
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--moai-line);
+  transform: translateY(-50%);
+  animation: home-opening-hide 1ms linear 250ms both;
+}
+
+.home-opening__cursor {
+  color: var(--moai-accent);
+  animation: home-opening-blink 120ms steps(1) 2;
+}
+
+@keyframes home-opening-hide {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes home-opening-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ─── 題字と🗿 ─────────────────────────────────────────────── */
+
+.home-opening__stage {
+  animation: home-opening-cut var(--opening-cut) both;
+}
+
+.home-opening__reveal {
+  display: grid;
+  align-content: center;
+  /* 左右の端を、画面のパネルの外枠にそろえる */
+  padding: 0 1.25rem;
+  /* 後ろで開き始めた枠が、切り取る線より先に透けて見えないようにする */
+  background: var(--moai-bg);
+  animation: home-opening-reveal var(--opening-sweep) both;
+}
+
+/* 題字の邪魔をしない暗さで、画面の高さいっぱいに置く。大きな絵文字を動かすと重いので、止めておく */
+.home-opening__moai {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 92dvh;
+  line-height: 1;
+  opacity: 0.13;
+  filter: grayscale(1) contrast(1.8);
+}
+
+/* 横に長い画面では高さからはみ出さない幅に抑える */
+.home-opening__lockup {
+  position: relative;
+  container-type: inline-size;
+  width: min(100%, 175dvh);
+}
+
+/*
+  2つの語の両端をぴったりそろえる。
+  文字サイズは「全体の幅 ÷ 字面の幅」、左のマイナス余白は M と D の左に付く余白の分。
+  どちらも Orbitron 800 の実測値なので、語や書体を変えるときは測り直す。
+*/
+.home-opening__word {
+  display: block;
+  font-family: var(--moai-font-display);
+  font-weight: 800;
+  line-height: 0.76;
+  white-space: nowrap;
+  animation: home-opening-word 660ms cubic-bezier(0.1, 0.85, 0.2, 1) 240ms both;
+}
+
+.home-opening__word--moai {
+  --opening-from: -12cqw;
+
+  margin-left: -0.056em;
+  font-size: calc(100cqw / 2.715);
+  color: var(--moai-text);
+}
+
+.home-opening__word--dash {
+  --opening-from: 12cqw;
+
+  margin: 2.5cqw 0 0 -0.058em;
+  font-size: calc(100cqw / 3.231);
+  color: var(--moai-accent);
+}
+
+/* 帯の太さの真ん中を通る縁で、左から見せる */
+@keyframes home-opening-reveal {
+  from {
+    clip-path: polygon(
+      0% 0%,
+      calc(0% - var(--opening-tip) - var(--opening-band) / 2) 0%,
+      calc(0% - var(--opening-band) / 2) 50%,
+      calc(0% - var(--opening-tip) - var(--opening-band) / 2) 100%,
+      0% 100%,
+      0% 50%
+    );
+  }
+
+  to {
+    clip-path: polygon(
+      0% 0%,
+      calc(100% + var(--opening-band) / 2) 0%,
+      calc(100% + var(--opening-tip) + var(--opening-band) / 2) 50%,
+      calc(100% + var(--opening-band) / 2) 100%,
+      0% 100%,
+      0% 50%
+    );
+  }
+}
+
+/* 左のくぼみが右へ抜け、通ったところから題字が消える */
+@keyframes home-opening-cut {
+  from {
+    clip-path: polygon(
+      calc(0% - var(--opening-tip)) 0%,
+      100% 0%,
+      calc(100% + var(--opening-tip)) 50%,
+      100% 100%,
+      calc(0% - var(--opening-tip)) 100%,
+      0% 50%
+    );
+  }
+
+  to {
+    clip-path: polygon(
+      100% 0%,
+      100% 0%,
+      calc(100% + var(--opening-tip)) 50%,
+      100% 100%,
+      100% 100%,
+      calc(100% + var(--opening-tip)) 50%
+    );
+  }
+}
+
+@keyframes home-opening-word {
+  from {
+    transform: translateX(var(--opening-from));
+  }
+}
+
+/* ─── 横切る「>」 ──────────────────────────────────────────── */
+
+.home-opening__line--band {
+  --opening-width: var(--opening-band);
+
+  background: var(--moai-accent);
+  animation: home-opening-line var(--opening-sweep) both;
+}
+
+.home-opening__line--thin {
+  --opening-width: 0.75rem;
+
+  background: var(--moai-line);
+  animation: home-opening-line var(--opening-sweep) both;
+  animation-delay: 330ms;
+}
+
+.home-opening__line--cut {
+  --opening-width: 0.75rem;
+
+  background: var(--moai-line);
+  animation: home-opening-line var(--opening-cut) both;
+}
+
+@keyframes home-opening-line {
+  from {
+    clip-path: polygon(
+      calc(0% - var(--opening-tip) - var(--opening-width)) 0%,
+      calc(0% - var(--opening-tip)) 0%,
+      0% 50%,
+      calc(0% - var(--opening-tip)) 100%,
+      calc(0% - var(--opening-tip) - var(--opening-width)) 100%,
+      calc(0% - var(--opening-width)) 50%
+    );
+  }
+
+  to {
+    clip-path: polygon(
+      100% 0%,
+      calc(100% + var(--opening-width)) 0%,
+      calc(100% + var(--opening-tip) + var(--opening-width)) 50%,
+      calc(100% + var(--opening-width)) 100%,
+      100% 100%,
+      calc(100% + var(--opening-tip)) 50%
+    );
+  }
+}

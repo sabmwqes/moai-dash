@@ -1,0 +1,195 @@
+/*
+  HomeIntro.css
+  - ゲームを開いた直後に1度だけ流れる、タイトル画面の立ち上がり。
+  - 位置や大きさは変えず、clip-path と transform だけで見せる。終わった後のレイアウトには影響しない。
+  - 画面いっぱいの題字（HomeOpening.css）が切り取られるのに合わせて始まり、
+    枠が左から開く → 「>」が通って題字が出る → START GAME が最後に埋まる、の順に進む。
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .home-screen--intro {
+    /* 枠が組み上がり始める時刻。以降の開始時刻は、すべてここからの差で書く */
+    --intro-start: 1100ms;
+    --intro-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    /* 「>」が横切る速さ。題字が出る縁と帯がずれないよう、両方で同じ値を使う */
+    --intro-sweep: 480ms cubic-bezier(0.35, 0.1, 0.65, 0.75) calc(var(--intro-start) + 240ms);
+    /* 「>」の腕の太さと、先端のとがり具合。題字の大きさに合わせる */
+    --intro-arm: 0.95em;
+    /* 枠の切り口の傾き */
+    --intro-slant: 12rem;
+    /* 切り口を枠の外まで進める長さ。減速が枠の外で終わり、角が欠けた状態が長く残らない */
+    --intro-overrun: 4rem;
+  }
+
+  /* 書体の読み込みを待つ間は、最初のコマ（何も出ていない状態）で止めておく */
+  .home-screen--intro-waiting *,
+  .home-screen--intro-waiting *::after {
+    animation-play-state: paused !important;
+  }
+
+  /* ─── 枠 ─── */
+
+  .home-screen--intro .home-hero-title {
+    animation: home-intro-upper 460ms var(--intro-ease) calc(var(--intro-start) + 80ms)
+      backwards;
+  }
+
+  .home-screen--intro .menu-button {
+    --intro-slant: 6rem;
+
+    animation: home-intro-upper 420ms var(--intro-ease) calc(var(--intro-start) + 200ms)
+      backwards;
+  }
+
+  .home-screen--intro .menu-button:nth-child(2) { animation-delay: calc(var(--intro-start) + 250ms); }
+
+  .home-screen--intro .menu-button:nth-child(3) {
+    animation-name: home-intro-lower;
+    animation-delay: calc(var(--intro-start) + 300ms);
+  }
+
+  .home-screen--intro .menu-button:nth-child(4) {
+    animation-name: home-intro-lower;
+    animation-delay: calc(var(--intro-start) + 350ms);
+  }
+
+  /* 最後に、次に押すボタンへ目を向けさせる */
+  .home-screen--intro .home-screen__left-button-section {
+    --intro-slant: 5rem;
+
+    animation: home-intro-lower 420ms var(--intro-ease) calc(var(--intro-start) + 500ms)
+      backwards;
+  }
+
+  /* ─── 題字 ─── */
+
+  .home-screen--intro .home-hero-title__main {
+    position: relative;
+  }
+
+  .home-screen--intro .home-hero-title__main::after {
+    content: '';
+    position: absolute;
+    /* 枠の内側いっぱいを走らせ、途中で切れて見えないようにする */
+    inset: -0.1em calc(-1 * var(--moai-panel-padding));
+    background: var(--moai-accent);
+    animation: home-intro-band var(--intro-sweep) both;
+  }
+
+  .home-screen--intro .home-hero-title__word {
+    animation: home-intro-reveal var(--intro-sweep) backwards;
+  }
+
+  /* 帯に引かれるように、1文字ずつ少し遅れて定位置に着く */
+  .home-screen--intro .home-hero-title__letter {
+    animation: home-intro-letter 420ms var(--intro-ease)
+      calc(var(--intro-start) + 330ms + var(--letter-index) * 28ms) backwards;
+  }
+
+  /* ─── 枠の中の文字 ─── */
+
+  .home-screen--intro .menu-button > span,
+  .home-screen--intro .home-hero-title__lead,
+  .home-screen--intro .home-hero-title__note {
+    animation: home-intro-slide 360ms var(--intro-ease) calc(var(--intro-start) + 340ms)
+      backwards;
+  }
+
+  .home-screen--intro .menu-button:nth-child(2) > span { animation-delay: calc(var(--intro-start) + 390ms); }
+  .home-screen--intro .menu-button:nth-child(3) > span { animation-delay: calc(var(--intro-start) + 440ms); }
+  .home-screen--intro .menu-button:nth-child(4) > span { animation-delay: calc(var(--intro-start) + 490ms); }
+  .home-screen--intro .home-hero-title__lead { animation-delay: calc(var(--intro-start) + 560ms); }
+  .home-screen--intro .home-hero-title__note { animation-delay: calc(var(--intro-start) + 620ms); }
+}
+
+/* 上段は「\」、下段は「/」の切り口で開き、2段を合わせて「>」の形にする */
+@keyframes home-intro-upper {
+  from {
+    clip-path: polygon(-1px 0, calc(0% - var(--intro-slant)) 0, -1px 100%, -1px 100%);
+  }
+
+  to {
+    clip-path: polygon(
+      0 0,
+      calc(100% + var(--intro-overrun)) 0,
+      calc(100% + var(--intro-overrun) + var(--intro-slant)) 100%,
+      0 100%
+    );
+  }
+}
+
+@keyframes home-intro-lower {
+  from {
+    clip-path: polygon(-1px 0, -1px 0, calc(0% - var(--intro-slant)) 100%, -1px 100%);
+  }
+
+  to {
+    clip-path: polygon(
+      0 0,
+      calc(100% + var(--intro-overrun) + var(--intro-slant)) 0,
+      calc(100% + var(--intro-overrun)) 100%,
+      0 100%
+    );
+  }
+}
+
+/* 枠の左外から右外へ抜ける「>」 */
+@keyframes home-intro-band {
+  from {
+    clip-path: polygon(
+      calc(-2 * var(--intro-arm)) 0,
+      calc(-1 * var(--intro-arm)) 0,
+      0 50%,
+      calc(-1 * var(--intro-arm)) 100%,
+      calc(-2 * var(--intro-arm)) 100%,
+      calc(-1 * var(--intro-arm)) 50%
+    );
+  }
+
+  to {
+    clip-path: polygon(
+      100% 0,
+      calc(100% + var(--intro-arm)) 0,
+      calc(100% + 2 * var(--intro-arm)) 50%,
+      calc(100% + var(--intro-arm)) 100%,
+      100% 100%,
+      calc(100% + var(--intro-arm)) 50%
+    );
+  }
+}
+
+/*
+  題字が出る縁。帯の肩とくぼみを結ぶ縦線を通し、つねに「>」の下に隠す。
+  inset() だと、右の値が 100% を超える最初のコマが再生中だけ丸められ、縁が帯より先に出るため、polygon() で書く
+*/
+@keyframes home-intro-reveal {
+  from {
+    clip-path: polygon(
+      calc(-1 * var(--moai-panel-padding)) -10%,
+      calc(-2px - var(--moai-panel-padding) - var(--intro-arm)) -10%,
+      calc(-2px - var(--moai-panel-padding) - var(--intro-arm)) 110%,
+      calc(-1 * var(--moai-panel-padding)) 110%
+    );
+  }
+
+  to {
+    clip-path: polygon(
+      calc(-1 * var(--moai-panel-padding)) -10%,
+      calc(100% + var(--moai-panel-padding) + var(--intro-arm) - 2px) -10%,
+      calc(100% + var(--moai-panel-padding) + var(--intro-arm) - 2px) 110%,
+      calc(-1 * var(--moai-panel-padding)) 110%
+    );
+  }
+}
+
+@keyframes home-intro-letter {
+  from {
+    transform: translateX(-0.4em);
+  }
+}
+
+@keyframes home-intro-slide {
+  from {
+    opacity: 0;
+    transform: translateX(-1.5rem);
+  }
+}
